@@ -1029,7 +1029,7 @@ class BridgeService : Service() {
         }
 
         val aaPrefs = AaPrefs(this)
-        val screenOn = getSystemService(PowerManager::class.java).isInteractive
+        val screenOn = true // always SCREEN_ON: the Levin stays black without it when the phone is locked
         val cfg = SessionConfig(
             screenOn, aaPrefs.micVrStatus, aaPrefs.fpsSetting,
             metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6,
@@ -1154,7 +1154,7 @@ class BridgeService : Service() {
         val dexPrefs = DexPrefs(this)
         // размер дисплея - то же разрешение, что выбрано в разделе «Видео»
         val desktopVideo = DesktopVideoSelection.forAaVideo(aaPrefs.videoGeometry.effective(aaPrefs.transcode), dexPrefs.desktopDensity)
-        val screenOn = getSystemService(PowerManager::class.java).isInteractive
+        val screenOn = true // always SCREEN_ON (see above)
         val cfg = SessionConfig(
             screenOn, false, dexPrefs.desktopFps,
             // ПРОБНИК: навигация из теневой AA-сессии (AaShadowNav), без неё подписку ГУ просто никто не кормит.
