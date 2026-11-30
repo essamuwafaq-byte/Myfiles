@@ -1129,7 +1129,7 @@ class CarLifeSession(
                     j
                 }
             }
-            sendCmd(Msg.MEDIA_INFO, Msgs.mediaInfo(info, jpeg))
+            sendCmd(Msg.MEDIA_INFO, Msgs.mediaInfo(latinMedia(info), jpeg))
         }
     }
 
@@ -1141,7 +1141,8 @@ class CarLifeSession(
     private var hondaRoadLogged = false
 
     /** Honda (channel 2077xxxx/2083xxxx): roadName под ≤24 клетки / ≤31 Б, иначе приборка отбрасывает строку. Остальные ГУ - без изменений. */
-    private fun fitRoad(info: NaviTurnInfo): NaviTurnInfo {
+    private fun fitRoad(info0: NaviTurnInfo): NaviTurnInfo {
+        val info = latinRoad(info0)
         if (!bridge.huHonda) return info
         if (!hondaRoadLogged) {
             hondaRoadLogged = true
@@ -1151,6 +1152,22 @@ class CarLifeSession(
         if (road == info.roadName) return info
         AppLog.i("метаданные: road→\"$road\" (${road.toByteArray(Charsets.UTF_8).size} Б)", ui = false)
         return NaviTurnInfo(info.action, info.nextTurn, road, info.totalDistance, info.remainDistance, info.timeSeconds)
+    }
+
+    /** Levin cluster has no Arabic font: Arabic street names go as Latin letters (ArabicLatin). */
+    private fun latinRoad(info: NaviTurnInfo): NaviTurnInfo {
+        if (!ArabicLatin.hasArabic(info.roadName)) return info
+        val road = ArabicLatin.latinize(info.roadName)
+        AppLog.i("метаданные: road \"${info.roadName}\" -> \"$road\" (латиница для приборки)", ui = false)
+        return NaviTurnInfo(info.action, info.nextTurn, road, info.totalDistance, info.remainDistance, info.timeSeconds)
+    }
+
+    private fun latinMedia(info: CarlifeMediaInfo): CarlifeMediaInfo {
+        if (!ArabicLatin.hasArabic(info.song + info.artist + info.album)) return info
+        return CarlifeMediaInfo(
+            info.source, ArabicLatin.latinize(info.song), ArabicLatin.latinize(info.artist), ArabicLatin.latinize(info.album),
+            info.art, info.durationSeconds, info.playlistNum, info.songId, info.mode,
+        )
     }
 
     override fun sendNaviTurn(info: NaviTurnInfo): Boolean {
