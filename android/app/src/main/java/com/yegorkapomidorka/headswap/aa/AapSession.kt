@@ -653,6 +653,10 @@ class AapSession(
             chan == M.CH_CONTROL -> onControl(type, payload)
             chan == M.CH_SENSOR -> onSensor(type, payload)
             chan == M.CH_INPUT -> if (type == M.INPUT_BINDING_REQUEST) send(M.bindingResponse(chan))
+            chan == M.CH_BLUETOOTH -> if (type == M.BT_PAIRING_REQUEST) {
+                log("AA BT: телефон спросил о сопряжении, отвечаю «уже сопряжены» (HFP держит сам телефон)", true)
+                send(M.btPairingResponse())
+            }
             chan == M.CH_VIDEO || chan in M.AUDIO_CHANNELS || chan == M.CH_MIC -> onMediaControl(chan, type, payload)
             // MEDIA_PLAYBACK / NAVIGATION: телефон только присылает статус, отвечать нечего; метаданные -> мост
             chan == M.CH_MEDIA_PLAYBACK || chan == M.CH_NAVIGATION -> AaMeta.dispatch(chan, type, payload, metaSink)?.let {

@@ -74,6 +74,11 @@ data class AapSdOptions(
     val vehicleId: String = "headlessunit-001",
     /** Марка автомобиля вместо «Google» (поле 2 и 17.1; производитель ГУ и модель не трогаем); null = по умолчанию. Эксперимент: логотип на кнопке выхода AA. */
     val carMake: String? = null,
+    /**
+     * Bluetooth MAC of the car (CarProfile.btMac). Set = BluetoothService in SDR: AA treats the phone as already paired over
+     * HFP with that address and turns on its phone UI (incoming calls incl. WhatsApp, dialer). null = no Bluetooth service.
+     */
+    val btCarMac: String? = null,
 )
 
 object AapMessages {
@@ -185,6 +190,7 @@ object AapMessages {
         if (chan == CH_INPUT) INPUT_NAMES[type]?.let { return it }
         if (chan == CH_MEDIA_PLAYBACK) PLAYBACK_NAMES[type]?.let { return it }
         if (chan == CH_NAVIGATION) NAV_NAMES[type]?.let { return it }
+        if (chan == CH_BLUETOOTH) BT_NAMES[type]?.let { return it }
         if (chan == CH_MEDIA_PLAYBACK || chan == CH_NAVIGATION) return "UNKNOWN_0x%04x".format(type)
         MEDIA_NAMES[type]?.let { return it }
         return "UNKNOWN_0x%04x".format(type)
@@ -211,6 +217,18 @@ object AapMessages {
     }
 
     // --- билдеры: что шлёт головное устройство ---
+    const val BT_PAIRING_REQUEST = 0x8001
+    const val BT_PAIRING_RESPONSE = 0x8002
+    const val BT_AUTH_DATA = 0x8003
+    const val BT_PAIRING_HFP = 4
+    private val BT_NAMES = mapOf(BT_PAIRING_REQUEST to "BT_PAIRING_REQUEST", BT_PAIRING_RESPONSE to "BT_PAIRING_RESPONSE", BT_AUTH_DATA to "BT_AUTH_DATA")
+
+    /**
+     * Phone and car are already paired (the phone holds HFP to the car on its own). Field 1 = 0 and field 2 = true reads as
+     * {status=SUCCESS, already_paired=true} in the gearhead schema and as {already_paired=false, status=OK} in the old aasdk one.
+     */
+    fun btPairingResponse() = AapOut(CH_BLUETOOTH, BT_PAIRING_RESPONSE, AapPb().v(1, 0).bool(2, true).toByteArray())
+
     fun channelOpenResponse(chan: Int) = AapOut(chan, CHANNEL_OPEN_RESPONSE, AapPb().v(1, 0).toByteArray())
 
     fun pingResponse(timestamp: Long) = AapOut(CH_CONTROL, PING_RESPONSE, AapPb().v(1, timestamp).toByteArray())
@@ -385,6 +403,11 @@ object AapMessages {
         if (o.extraServices) {
             r.msg(1, AapPb().v(1, CH_MEDIA_PLAYBACK).msg(9, AapPb()))
             r.msg(1, AapPb().v(1, CH_NAVIGATION).msg(8, AapPb().v(1, 1000).v(2, 2)))    // ImageCodesOnly
+        }
+
+        o.btCarMac?.let { mac ->
+            // Service.bluetooth_service = 6: car_address, supported_pairing_methods = HFP (4)
+            r.msg(1, AapPb().v(1, CH_BLUETOOTH).msg(6, AapPb().str(1, mac.uppercase()).v(2, BT_PAIRING_HFP)))
         }
 
         r.str(2, make).str(3, "Desktop Head Unit").str(4, "2025").str(5, vehicleId)

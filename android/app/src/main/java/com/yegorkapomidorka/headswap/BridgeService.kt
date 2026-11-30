@@ -1418,9 +1418,12 @@ class BridgeService : Service() {
             core.expectFeatureConfig = true
             if (chosen != mode) AppLog.i("BRIDGE видео-режим ${chosen.label} недоступен без перекодирования, использую ${mode.label}")
             // аудио-синки (MEDIA/SPEECH) объявляются в момент запроса телефона, когда уже известно решение по звуку
+            // AA phone UI (incoming calls incl. WhatsApp): announce the car's Bluetooth so AA treats it as paired
+            val carBtMac = com.yegorkapomidorka.headswap.link.car.CarProfile(this).btMac
+            AppLog.i("BRIDGE AA Bluetooth-сервис: ${carBtMac?.let { "машина ${it.take(8)}:xx:xx:xx, звонки в AA" } ?: "машина не выбрана, без Bluetooth"}")
             val conn = AaConnector(
                 core, loaded.creds, log,
-                options = { AapOptions(sdProvider = { mode.sdOptions(fullAudio = core.audioViaUsb, densityOverride = densityOverride, carMake = aaPrefs.carMake, marginsAtBottom = bottom) }) },
+                options = { AapOptions(sdProvider = { mode.sdOptions(fullAudio = core.audioViaUsb, densityOverride = densityOverride, carMake = aaPrefs.carMake, marginsAtBottom = bottom, btCarMac = carBtMac) }) },
             )
             AppLog.i("BRIDGE звук по USB: ${if (aaPrefs.usbAudio) "включён (решение по FEATURE_CONFIG ГУ)" else "выключен в UI"}")
             AppLog.i("BRIDGE: AA cert=${loaded.creds.certSet}, grace=${BridgeHost.GRACE_MS} мс")

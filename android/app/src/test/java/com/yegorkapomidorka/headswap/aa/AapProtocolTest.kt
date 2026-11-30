@@ -189,6 +189,21 @@ class AapMessagesTest {
     private fun strField(f: List<Pair<Int, Any>>, n: Int) = String(f.first { it.first == n }.second as ByteArray)
 
     @Test
+    fun serviceDiscoveryResponseBluetooth() {
+        // без MAC машины SDR не меняется
+        assertArrayEquals(M.serviceDiscoveryResponse().payload, M.serviceDiscoveryResponse(AapSdOptions(btCarMac = null)).payload)
+        val f = fields(M.serviceDiscoveryResponse(AapSdOptions(btCarMac = "f8:6b:14:cd:c2:52")).payload)
+        val bt = f.filter { it.first == 1 }.map { fields(it.second as ByteArray) }.first { s -> s.any { it.first == 1 && it.second == 8L } }
+        val svc = fields(bt.first { it.first == 6 }.second as ByteArray)
+        assertEquals("F8:6B:14:CD:C2:52", strField(svc, 1))
+        assertEquals(4L, svc.first { it.first == 2 }.second)
+        val r = M.btPairingResponse()
+        assertEquals(8, r.chan)
+        assertEquals(0x8002, r.type)
+        assertArrayEquals(byteArrayOf(0x08, 0x00, 0x10, 0x01), r.payload)
+    }
+
+    @Test
     fun serviceDiscoveryResponseCarMake() {
         val def = M.serviceDiscoveryResponse(AapSdOptions(carMake = null)).payload
         assertArrayEquals(M.serviceDiscoveryResponse().payload, def)
