@@ -296,6 +296,8 @@ class P2pJoin(
                 }
                 return@requestConnectionInfo
             }
+            if (!formed) WLog.ev(WLog.P2P, "formed-at", "ms" to System.currentTimeMillis() - startedAt,
+                "sinceConnectMs" to if (connectAt > 0) System.currentTimeMillis() - connectAt else -1)
             formed = true
             if (info.isGroupOwner) {
                 WLog.ev(WLog.P2P, "formed", "owner" to "phone", "note" to "ждали ГУ владельцем")
@@ -316,7 +318,7 @@ class P2pJoin(
         iface = lan
         joinedIp = lan.ip
         main.removeCallbacks(timeout)
-        WLog.ev(WLog.P2P, "joined", "iface" to lan.toString())
+        WLog.ev(WLog.P2P, "joined", "iface" to lan.toString(), "ms" to System.currentTimeMillis() - startedAt, "ipPolls" to attempt)
         AppLog.i("Wi-Fi Direct: вошли в группу ГУ, адрес телефона ${lan.ip.hostAddress}")
         onJoined(lan.ip)
     }
