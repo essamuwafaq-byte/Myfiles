@@ -293,6 +293,7 @@ private fun ColumnScope.RailItems(glass: Boolean) {
     RailBackButton()
     RailLogoButton(glass)
     RailGearButton()
+    RailAndroidAutoButton()
     // «Вид карточки» в рейке; в ленте с обычной рейкой - стеклянная кнопка в углу большой плашки (HomeTileButtons)
     if (s.cardViewInRail) CardViewButton(s.rb, s.ric, Color.Transparent, Pal.SEC2)
 }
@@ -414,6 +415,17 @@ private fun RailLogoButton(glass: Boolean = false) {
         }), contentAlignment = Alignment.Center) {
             LogoIcon(s.logoIn, Pal.RAIL) { logo.progress }
         }
+    }
+}
+
+/** Essa: «Android Auto» - эта поездка в Android Auto; обратно - «В лаунчер» в уведомлении Headswap. */
+@Composable
+private fun RailAndroidAutoButton() {
+    val s = LocalMetrics.current.spec
+    val ctx = LocalContext.current
+    RoundButton(s.rb, stringResource(R.string.l_android_auto),
+        onTap = { com.yegorkapomidorka.headswap.BridgeService.switchMode(ctx, com.yegorkapomidorka.headswap.aa.BridgeMode.ANDROID_AUTO) }) {
+        SvgIcon(Ico.ANDROID_AUTO, s.ric, Pal.SEC2)
     }
 }
 

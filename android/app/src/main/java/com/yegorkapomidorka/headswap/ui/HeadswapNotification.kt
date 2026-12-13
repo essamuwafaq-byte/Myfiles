@@ -12,6 +12,8 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.yegorkapomidorka.headswap.AppLocale
+import com.yegorkapomidorka.headswap.BridgeService
+import com.yegorkapomidorka.headswap.aa.BridgeMode
 import com.yegorkapomidorka.headswap.MainActivity
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.R
@@ -84,6 +86,15 @@ object HeadswapNotification {
                 ),
             )
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+        // Essa: Android Auto включили плиткой лаунчера - кнопка обратно в лаунчер
+        if (BridgeService.modeOverride == BridgeMode.ANDROID_AUTO) {
+            val back = PendingIntent.getService(
+                ctx, 3, Intent(ctx, BridgeService::class.java).setAction(BridgeService.ACTION_SWITCH_MODE)
+                    .putExtra(BridgeService.EXTRA_MODE, BridgeMode.DESKTOP.key),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_open), loc.getString(R.string.action_back_launcher), back).build())
+        }
         val since = HeadswapStatus.connectedSince
         if (st.phase == Phase.CONNECTED && since > 0) b.setUsesChronometer(true).setWhen(since).setShowWhen(true)
         if (st.phase == Phase.RECONNECTING && st.graceLeftS >= 0) b.setProgress(st.graceTotalS.coerceAtLeast(1), st.graceLeftS, false)

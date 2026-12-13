@@ -271,6 +271,12 @@ class BridgeService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_SWITCH_MODE) {
+            // Essa: плитка «Android Auto» в лаунчере / «В лаунчер» в уведомлении - другой режим на эту поездку
+            onSwitchMode(BridgeMode.parse(intent.getStringExtra(EXTRA_MODE)))
+            if (session == null && host == null && !linkWaiting && dongle == null && !boxOn) stopSelfResult(startId)
+            return stickiness()
+        }
         if (intent?.action == ACTION_HU_DESKTOP) {
             // долгое «Домой» в лаунчере (h1061): ГУ уходит в своё меню (радио, флешка), возврат - иконкой CarLife на ГУ.
             // PAUSE/START от ГУ мост рабочего стола обрабатывает сам (onCarlifePause гасит вывод).
@@ -349,6 +355,7 @@ class BridgeService : Service() {
         if (intent?.action == ACTION_STOP) {
             AppLog.i("сервис: стоп по команде")
             stopRequested = true
+            modeOverride = null      // следующая поездка - в режиме из настроек
             if (sessionMode == BridgeMode.DESKTOP) {
                 DesktopMusicPlayback.cancel("explicit Stop")
                 cancelDesktopRecovery()
@@ -963,6 +970,7 @@ class BridgeService : Service() {
             CarLifeState.wireless = null
             CarLifeState.wlStage = WlStage.OFF
             btProbe.stop("машина ушла")
+            modeOverride = null      // следующая поездка - в режиме из настроек
             stopCarNet(CarNetEvent.AUTO_OFF, "auto-off")
             pendingTcp6?.abort()
             WLog.ev(WLog.TRIGGER, "auto-off", "stopped" to true)
@@ -1183,7 +1191,8 @@ class BridgeService : Service() {
         if (transport.caps.kind != TransportCaps.TCP6.kind) WLog.begin(transport.caps.kind)
 
         // режим моста снимается на подключение; DESKTOP на Android ниже 13 трактуется как Android Auto
-        val wantedMode = BridgeMode.effective(AaPrefs(this).bridgeMode, Build.VERSION.SDK_INT)
+        val wantedMode = modeOverride ?: BridgeMode.effective(AaPrefs(this).bridgeMode, Build.VERSION.SDK_INT)
+        if (modeOverride != null) AppLog.i("ESSA режим на эту поездку: ${wantedMode.key} (поверх настройки)", true)
         if (wantedMode == BridgeMode.DESKTOP && desktopNotActivated(transport)) return
         reconcileHostMode(wantedMode)
         sessionMode = wantedMode
@@ -1278,7 +1287,7 @@ class BridgeService : Service() {
 
     /** Режим, под который сейчас работает сервис: идущая сессия держит свой, иначе берём настройку. */
     private fun foregroundMode(): BridgeMode =
-        if (session != null) sessionMode else BridgeMode.effective(AaPrefs(this).bridgeMode, Build.VERSION.SDK_INT)
+        if (session != null) sessionMode else modeOverride ?: BridgeMode.effective(AaPrefs(this).bridgeMode, Build.VERSION.SDK_INT)
 
     /**
      * Режим DESKTOP без активации с ПК: сессия не стартует, причина в логе, статусе и отдельном уведомлении
@@ -1543,6 +1552,23 @@ class BridgeService : Service() {
         return true
     }
 
+    /**
+     * Essa: сменить режим на эту поездку без захода в настройки. Совпал с настройкой - снимаем подмену. Идёт сессия в другом
+     * режиме - закрываем её: по воздуху мост переподключается сам (rearm + [CarlifeBtProbe.onSessionGone]), новая сессия
+     * берёт [modeOverride]. Подмена живёт до ухода машины по Bluetooth или «Стоп».
+     */
+    private fun onSwitchMode(want: BridgeMode) {
+        val pref = BridgeMode.effective(AaPrefs(this).bridgeMode, Build.VERSION.SDK_INT)
+        val target = BridgeMode.effective(want, Build.VERSION.SDK_INT)
+        modeOverride = if (target == pref) null else target
+        val s = session
+        AppLog.i("ESSA переключение режима: ${sessionMode.key} -> ${target.key} (настройка ${pref.key}), сессия=${s != null}", true)
+        WLog.ev(WLog.LINK, "switch-mode", "to" to target.key, "session" to (s != null))
+        if (s == null || stopRequested || sessionMode == target) return
+        if (sessionMode == BridgeMode.DESKTOP) cancelDesktopRecovery()
+        s.close("переключение режима: ${target.key}")
+    }
+
     private fun cancelDesktopRecovery() {
         pendingDesktopRecovery = null
         desktopRecovery.cancel()
@@ -1701,6 +1727,7 @@ class BridgeService : Service() {
             CarLifeState.wireless = null
             CarLifeState.wlStage = WlStage.OFF
             btProbe.stop("машина ушла")
+            modeOverride = null      // следующая поездка - в режиме из настроек
             stopCarNet(CarNetEvent.AUTO_OFF, "auto-off")
             WLog.ev(WLog.TRIGGER, "auto-off", "after" to "session")
         }
@@ -1862,6 +1889,17 @@ class BridgeService : Service() {
         }
 
         /** Лаунчер рабочего стола: выйти в меню ГУ. Без живого сервиса не шлём - нечего будить. */
+        /** Essa: режим на эту поездку поверх настройки (плитка «Android Auto» лаунчера). null - как в настройках. Главная нить. */
+        @Volatile @JvmStatic var modeOverride: BridgeMode? = null
+        const val ACTION_SWITCH_MODE = "com.yegorkapomidorka.headswap.SWITCH_MODE"
+        const val EXTRA_MODE = "mode"
+
+        /** Переключить режим на эту поездку: лаунчер -> Android Auto и обратно. Только при живом сервисе. */
+        fun switchMode(ctx: Context, mode: BridgeMode) {
+            if (!alive) return
+            ctx.startService(Intent(ctx, BridgeService::class.java).setAction(ACTION_SWITCH_MODE).putExtra(EXTRA_MODE, mode.key))
+        }
+
         fun requestHuDesktop(ctx: Context) {
             if (!alive) return
             ctx.startService(Intent(ctx, BridgeService::class.java).setAction(ACTION_HU_DESKTOP))
