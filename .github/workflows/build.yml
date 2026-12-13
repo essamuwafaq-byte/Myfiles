@@ -3,6 +3,8 @@ on:
   push:
     branches: [ essa/wireless-retry ]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -40,3 +42,12 @@ jobs:
         with:
           name: headswap-essa
           path: android/app/build/outputs/apk/debug/*.apk
+      - name: Publish APK as a direct download (release essa-stable)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          cp "$APK" headswap-essa-stable.apk
+          gh release delete essa-stable --yes --cleanup-tag -R "${{ github.repository }}" || true
+          gh release create essa-stable headswap-essa-stable.apk -R "${{ github.repository }}" --prerelease \
+            --title "Headswap Essa (stable 4.2.1)" --notes "Built from ${{ github.sha }}" --target "${{ github.sha }}"
