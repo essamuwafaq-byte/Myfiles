@@ -1193,7 +1193,10 @@ class BridgeService : Service() {
         // режим моста снимается на подключение; DESKTOP на Android ниже 13 трактуется как Android Auto
         val wantedMode = modeOverride ?: BridgeMode.effective(AaPrefs(this).bridgeMode, Build.VERSION.SDK_INT)
         if (modeOverride != null) AppLog.i("ESSA режим на эту поездку: ${wantedMode.key} (поверх настройки)", true)
-        if (wantedMode == BridgeMode.DESKTOP && desktopNotActivated(transport)) return
+        // Essa: без активации режим лаунчера не отказывает - простой главный экран (HomeConnector)
+        if (wantedMode == BridgeMode.DESKTOP && !DelegatedDesktopAccess.isReady(this)) {
+            AppLog.i("DESKTOP: не активирован (${DelegatedDesktopAccess.status(this)}) - простой главный Headswap", true)
+        }
         reconcileHostMode(wantedMode)
         sessionMode = wantedMode
         DexState.desktopSession = wantedMode == BridgeMode.DESKTOP
@@ -1435,8 +1438,14 @@ class BridgeService : Service() {
             core.spliceMs = 0L
             core.expectFeatureConfig = false
             val ref = arrayOfNulls<BridgeHost>(1)
-            val conn = DelegatedDexConnector(applicationContext, core) { reason ->
-                main.post { ref[0]?.let { onDesktopSourceFailed(it, reason) } }
+            // Essa: без активации - «Простой главный» Headswap на своём приватном дисплее (музыка, YouTube, Android Auto)
+            val conn: com.yegorkapomidorka.headswap.aa.AaLifecycle = if (DelegatedDesktopAccess.isReady(this)) {
+                DelegatedDexConnector(applicationContext, core) { reason ->
+                    main.post { ref[0]?.let { onDesktopSourceFailed(it, reason) } }
+                }
+            } else {
+                AppLog.i("ESSA: лаунчер не активирован - простой главный экран Headswap (без активации)", true)
+                com.yegorkapomidorka.headswap.dex.HomeConnector(applicationContext, core)
             }
             // кнопка голоса: панель Алисы в своём лаунчере (DesktopKeys); лаунчер не на экране или чужой - Алиса на весь
             // дисплей рабочего стола (dex/PhoneAssistant, ADR 0026). Лямбда зовётся не с главного потока
