@@ -57,4 +57,18 @@ class P2pPolicyTest {
         val dropAtMs = (0 until P2pPolicy.REJOIN_DROP_BT_AFTER + 1).sumOf { P2pPolicy.rejoinDelayMs(it)!! }
         assertTrue("сброс BT раньше конца первой попытки входа: $dropAtMs мс", dropAtMs > 32_000L)
     }
+
+    /** Levin 12.12: ГУ закрыла сессию при живом BT - запросы на 2-й и 7-й с, RFCOMM рвём на 12-й, обычный путь не меняется. */
+    @Test
+    fun fastRejoinAfterSessionGone() {
+        assertEquals(2_000L, P2pPolicy.rejoinDelayMs(0, fast = true))
+        assertEquals(5_000L, P2pPolicy.rejoinDelayMs(1, fast = true))
+        assertEquals(5_000L, P2pPolicy.rejoinDelayMs(2, fast = true))
+        assertEquals(false, P2pPolicy.rejoinDropBt(1, fast = true))
+        assertEquals(true, P2pPolicy.rejoinDropBt(2, fast = true))
+        val dropAtMs = (0..P2pPolicy.REJOIN_DROP_BT_FAST).sumOf { P2pPolicy.rejoinDelayMs(it, fast = true)!! }
+        assertEquals(12_000L, dropAtMs)
+        assertEquals(10_000L, P2pPolicy.rejoinDelayMs(2))
+        assertEquals(false, P2pPolicy.rejoinDropBt(2))
+    }
 }

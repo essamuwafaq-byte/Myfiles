@@ -1541,6 +1541,8 @@ class BridgeService : Service() {
             if (watchdog && watchdogStreak >= 2 && btProbe.idle()) btProbe.restart("watchdog")      // свежий SDP: ГУ заново по Bluetooth
             main.postDelayed({
                 if (wifiBMode && !stopRequested && session == null && !linkWaiting) startWifiB()
+                // ГУ закрыла сессию, Bluetooth жив, а группу сама не поднимает (Levin 12.12) - входим заново сами
+                if (wifiBMode && !stopRequested && session == null) btProbe.onSessionGone()
             }, delay)
         }
     }

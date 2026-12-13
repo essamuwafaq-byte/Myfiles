@@ -23,10 +23,11 @@ object P2pPolicy {
      * пока не переподключит Bluetooth, а это бывает только после сна машины. Просим его сами: через 2 с, 5 с, дальше
      * раз в 10 с; null - хватит (~10 мин без входа, ГУ явно не хочет).
      */
-    fun rejoinDelayMs(attempt: Int): Long? = when {
+    fun rejoinDelayMs(attempt: Int, fast: Boolean = false): Long? = when {
         attempt < 0 -> null
         attempt == 0 -> 2_000L
         attempt == 1 -> 5_000L
+        fast && attempt <= REJOIN_DROP_BT_FAST -> 5_000L
         attempt < REJOIN_ATTEMPTS -> 10_000L
         else -> null
     }
@@ -36,7 +37,14 @@ object P2pPolicy {
      * попытка входа кончилась на ~32 с): Desay G6S поднимает Wi-Fi Direct только на новом подключении Bluetooth (h211,
      * S23 23.10: 2 мин rejoin без пира, после переподключения BT пир за 1,5 с; h185). На ~37 с рвём RFCOMM.
      */
-    fun rejoinDropBt(attempt: Int): Boolean = attempt >= REJOIN_DROP_BT_AFTER
+    fun rejoinDropBt(attempt: Int, fast: Boolean = false): Boolean = attempt >= if (fast) REJOIN_DROP_BT_FAST else REJOIN_DROP_BT_AFTER
+
+    /**
+     * Быстрый rejoin: ГУ сама закрыла сессию CarLife при живом Bluetooth (Toyota Levin HSAE ch 20452114, 12.12: EOF на
+     * TOUCH, группа пропала без CONNECTION_CHANGED, TARGET_INFO от ГУ так и не пришёл - чёрный экран). Запросы на 2-й и
+     * 7-й секундах, на 12-й рвём RFCOMM: ГУ переподключает Bluetooth и поднимает группу заново.
+     */
+    const val REJOIN_DROP_BT_FAST = 2
 
     const val REJOIN_ATTEMPTS = 60
     const val REJOIN_DROP_BT_AFTER = 4

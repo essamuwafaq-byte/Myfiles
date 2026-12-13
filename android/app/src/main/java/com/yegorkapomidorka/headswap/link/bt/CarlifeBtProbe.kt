@@ -55,6 +55,7 @@ class CarlifeBtProbe(
     /** Поколение восстановления после распада группы: новый BT-сеанс, вход в группу или стоп его отменяют. */
     @Volatile private var rejoinGen = 0
     @Volatile private var rejoining = false
+    @Volatile private var fastRejoin = false
     private var adapterReceiver: BroadcastReceiver? = null
 
     /** Входящий TCP из P2P-группы ГУ: пускаем в Tcp6Listener наравне с подсетями маяка. */
@@ -74,6 +75,7 @@ class CarlifeBtProbe(
         lastTarget = null
         rejoinGen++
         rejoining = false
+        fastRejoin = false
         accepts = 0     // за этот запуск: в строке `stop` accepts= считаются подключения ГУ с последнего start
         val adapter = ctx.getSystemService(BluetoothManager::class.java)?.adapter
         when {
@@ -139,6 +141,7 @@ class CarlifeBtProbe(
         adapterReceiver = null
         rejoinGen++
         rejoining = false
+        fastRejoin = false
         active?.let { try { it.close() } catch (_: IOException) {} }
         p2p.stop(why)
         WLog.ev(WLog.BT, "stop", "why" to why, "accepts" to accepts)
@@ -247,8 +250,9 @@ class CarlifeBtProbe(
     private fun onP2pJoined(ip: java.net.Inet4Address) {
         p2pIp = ip.hostAddress
         CarLifeState.btProbe = "телефон в группе ГУ (${ip.hostAddress})" + if (ipRequested) "" else ", ГУ ещё не просила IP"
-        if (rejoining) WLog.ev(WLog.P2P, "rejoin-joined", "ipRequested" to ipRequested)
+        if (rejoining) WLog.ev(WLog.P2P, "rejoin-joined", "ipRequested" to ipRequested, "fast" to fastRejoin)
         rejoining = false
+        fastRejoin = false
         rejoinGen++
         // MD_WIFI_IP только на IP_REQUEST, как Baidu (BluetoothWirlessHelper:65-69, 289-291): без запроса не шлём
         sendIpIfReady()
@@ -263,15 +267,47 @@ class CarlifeBtProbe(
         p2pIp = null
         val s = active
         if (!running || s == null) return
+        if (rejoining && fastRejoin) {
+            WLog.ev(WLog.P2P, "rejoin-keep", "why" to "быстрый rejoin уже идёт")
+            return
+        }
         rejoining = true
+        fastRejoin = false
         val g = ++rejoinGen
         WLog.ev(WLog.P2P, "rejoin-arm", "cached" to (lastTarget != null))
         AppLog.i("Wi-Fi Direct: группа ГУ распалась, Bluetooth жив - сама прошу у ГУ реквизиты")
         scheduleRejoin(g, s, 0)
     }
 
+    /**
+     * Сессия по воздуху кончилась, новой нет, а RFCOMM с ГУ жив (главная нить). Toyota Levin HSAE (12.12): ГУ закрыла
+     * сокеты CarLife, Wi-Fi Direct пропал без CONNECTION_CHANGED ([onP2pLost] не вызвался), а сама ГУ TARGET_INFO больше
+     * не прислала - мост ждал по wlan0, на экране черно. Снимаем старую группу и входим заново сами, быстро; молчит -
+     * рвём RFCOMM ([P2pPolicy.REJOIN_DROP_BT_FAST]). Уже идущий rejoin не трогаем.
+     * @return true - запустили rejoin
+     */
+    fun onSessionGone(): Boolean {
+        val s = active
+        if (!running || s == null) return false
+        if (rejoining) {
+            WLog.ev(WLog.P2P, "rejoin-keep", "why" to "rejoin уже идёт", "fast" to fastRejoin)
+            return false
+        }
+        p2pIp = null
+        ipRequested = false
+        p2p.stop("сессия кончилась")
+        rejoining = true
+        fastRejoin = true
+        val g = ++rejoinGen
+        WLog.ev(WLog.P2P, "rejoin-arm", "cached" to (lastTarget != null), "why" to "session-gone", "fast" to true)
+        AppLog.i("Wi-Fi Direct: ГУ закрыла сессию, Bluetooth жив - вхожу в группу заново и прошу у ГУ реквизиты")
+        CarLifeState.btProbe = "ГУ закрыла сессию, переподключаюсь"
+        scheduleRejoin(g, s, 0)
+        return true
+    }
+
     private fun scheduleRejoin(g: Int, s: BluetoothSocket, attempt: Int) {
-        val d = P2pPolicy.rejoinDelayMs(attempt)
+        val d = P2pPolicy.rejoinDelayMs(attempt, fastRejoin)
         if (d == null) {
             WLog.ev(WLog.P2P, "rejoin-give-up", "attempts" to attempt)
             AppLog.i("Wi-Fi Direct: ГУ не подняла группу за $attempt запросов, жду переподключения Bluetooth")
@@ -282,7 +318,7 @@ class CarlifeBtProbe(
 
     private fun rejoinStep(g: Int, s: BluetoothSocket, attempt: Int) {
         if (g != rejoinGen || !running || active !== s || p2pIp != null) return
-        if (P2pPolicy.rejoinDropBt(attempt)) return dropBt(s, attempt)
+        if (P2pPolicy.rejoinDropBt(attempt, fastRejoin)) return dropBt(s, attempt)
         if (attempt == 0) lastTarget?.let {
             WLog.ev(WLog.P2P, "rejoin-cached")
             p2p.start(it)
@@ -304,9 +340,10 @@ class CarlifeBtProbe(
      * тот же TARGET_INFO после переподключения попадёт в SKIP «попытка идёт». [stop] тут нельзя: он оборвёт слушателей.
      */
     private fun dropBt(s: BluetoothSocket, attempts: Int) {
+        WLog.ev(WLog.P2P, "rejoin-drop-bt", "attempts" to attempts, "fast" to fastRejoin)
         rejoining = false
+        fastRejoin = false
         rejoinGen++
-        WLog.ev(WLog.P2P, "rejoin-drop-bt", "attempts" to attempts)
         AppLog.i("Wi-Fi Direct: ГУ не подняла группу за $attempts запросов, рву Bluetooth - жду, пока она переподключится")
         CarLifeState.btProbe = "Bluetooth сброшен, жду переподключения ГУ"
         p2p.stop("сброс BT")
