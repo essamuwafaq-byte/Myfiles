@@ -402,4 +402,27 @@
     <string name="home_youtube" translatable="false">YouTube</string>
     <string name="home_videos" translatable="false">Phone videos</string>
     <string name="home_browser" translatable="false">Browser</string>
+    <string name="app_name_cp" translatable="false">Car Player</string>
+    <string name="cp_menu" translatable="false">Menu</string>
+    <string name="cp_see_all" translatable="false">See all</string>
+    <string name="cp_continue" translatable="false">● Continue watching</string>
+    <string name="cp_get_started" translatable="false">Get started</string>
+    <string name="cp_hero_empty" translatable="false">Add your TV channels</string>
+    <string name="cp_hero_empty_sub" translatable="false">Log in with Xtream or add an M3U playlist</string>
+    <string name="cp_watch" translatable="false">▶  Watch</string>
+    <string name="cp_all_channels" translatable="false">All channels</string>
+    <string name="cp_add_tv_source" translatable="false">Add TV source</string>
+    <string name="cp_add_tv_sub" translatable="false">Xtream login or M3U</string>
+    <string name="cp_fav_hint" translatable="false">No favorites yet. In Live TV, select channels and add them to Favorites.</string>
+    <string name="cp_watch_section" translatable="false">WATCH</string>
+    <string name="cp_library_section" translatable="false">LIBRARY</string>
+    <string name="cp_setup_section" translatable="false">SETUP</string>
+    <string name="cp_live_tv" translatable="false">Live TV</string>
+    <string name="cp_live_tv_sub" translatable="false">Channels, guide, catch-up</string>
+    <string name="cp_fav_sub" translatable="false">Your channels and videos</string>
+    <string name="cp_continue_short" translatable="false">Continue watching</string>
+    <string name="cp_continue_sub" translatable="false">Back to what was playing</string>
+    <string name="cp_browser_sub" translatable="false">Any website</string>
+    <string name="cp_settings_sub" translatable="false">Player, theme, sound</string>
+    <string name="cp_about_sub" translatable="false">Version and licence</string>
 </resources>

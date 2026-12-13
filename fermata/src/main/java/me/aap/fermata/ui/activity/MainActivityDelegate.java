@@ -706,6 +706,8 @@ public class MainActivityDelegate extends ActivityDelegate
 	protected ActivityFragment createFragment(int id) {
 		if (id == R.id.home_fragment) {
 			return new HomeFragment();
+		} else if (id == R.id.cp_menu_fragment) {
+			return new me.aap.fermata.ui.fragment.CinemaMenuFragment();
 		} else if (id == R.id.folders_fragment) {
 			return new FoldersFragment();
 		} else if (id == R.id.favorites_fragment) {

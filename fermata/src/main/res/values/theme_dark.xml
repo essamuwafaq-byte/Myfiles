@@ -1,42 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
+    <!-- Car Player "Cinema": near-black ground, warm orange accent -->
     <style name="AppTheme.Dark">
 
-        <item name="android:colorBackground">#0F1012</item>
+        <item name="android:colorBackground">#111014</item>
+        <item name="android:editTextColor">#F7F3EE</item>
 
         <!-- Status bar-->
-        <item name="colorPrimaryDark">#1C1B1F</item>
+        <item name="colorPrimaryDark">#0B0A0D</item>
 
         <!-- Tool/Nav bars -->
-        <item name="colorPrimary">?colorPrimaryDark</item>
-        <item name="colorOnPrimary">#4E6AA2</item>
-        <item name="android:textColorPrimary">?colorOnPrimary</item>
+        <item name="colorPrimary">#0B0A0D</item>
+        <item name="colorOnPrimary">#B9B1B8</item>
+        <item name="android:textColorPrimary">#F7F3EE</item>
 
         <!-- List/Media items -->
-        <item name="colorSecondary">?android:colorBackground</item>
-        <item name="colorOnSecondary">?colorOnPrimary</item>
-        <item name="android:textColorSecondary">#FFFFFF</item>
-        <item name="boxStrokeColor">#804E6AA2</item>
+        <item name="colorSecondary">#1C1A20</item>
+        <item name="colorOnSecondary">#A69EA6</item>
+        <item name="android:textColorSecondary">#F7F3EE</item>
+        <item name="boxStrokeColor">#3A3640</item>
 
         <!-- Active media item -->
         <item name="alpha">1</item>
-        <item name="colorSecondaryVariant">#A11477</item>
-        <item name="android:textColorTertiary">#F6F4FA</item>
+        <item name="colorSecondaryVariant">#3A1E14</item>
+        <item name="android:textColorTertiary">#FF9A6E</item>
 
         <!-- Popup menu -->
-        <item name="colorSurface">?colorPrimary</item>
-        <item name="colorOnSurface">?colorOnPrimary</item>
-        <item name="colorPrimarySurface">#1F1331</item>
-        <item name="colorOnPrimarySurface">?colorOnPrimary</item>
+        <item name="colorSurface">#221F27</item>
+        <item name="colorOnSurface">#F7F3EE</item>
+        <item name="colorPrimarySurface">#18161C</item>
+        <item name="colorOnPrimarySurface">#F7F3EE</item>
 
-        <item name="colorAccent">?colorSecondaryVariant</item>
-        <item name="rippleColor">?colorAccent</item>
+        <item name="colorAccent">#FF7A45</item>
+        <item name="rippleColor">#40FF7A45</item>
 
-        <item name="android:textColorHint">#A1A7B3</item>
+        <item name="android:textColorHint">#8E8790</item>
 
-        <item name="colorControlNormal">?boxStrokeColor</item>
-        <item name="colorControlActivated">?colorOnPrimary</item>
+        <item name="colorControlNormal">#B9B1B8</item>
+        <item name="colorControlActivated">#FF7A45</item>
 
     </style>
 

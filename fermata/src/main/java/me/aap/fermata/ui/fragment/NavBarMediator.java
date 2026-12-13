@@ -83,6 +83,9 @@ public class NavBarMediator extends PrefNavBarMediator
 				case "home":
 					items.add(create(ctx, R.id.home_fragment, R.drawable.home, R.string.home, items.size() < max));
 					continue;
+				case "cpmenu":
+					items.add(create(ctx, R.id.cp_menu_fragment, me.aap.utils.R.drawable.menu, R.string.cp_menu, items.size() < max));
+					continue;
 				case "folders":
 					items.add(
 							create(ctx, R.id.folders_fragment, me.aap.utils.R.drawable.folder, R.string.folders,
@@ -324,6 +327,7 @@ public class NavBarMediator extends PrefNavBarMediator
 		Set<String> names = newLinkedHashSet(BuildConfig.ADDONS.length + 4);
 		String[] pref = getPreferenceStore(nb).getStringArrayPref(getPref(nb));
 		names.add("home");
+		names.add("cpmenu");
 		CollectionUtils.addAll(names, pref);
 		names.add("folders");
 		names.add("favorites");
@@ -338,6 +342,7 @@ public class NavBarMediator extends PrefNavBarMediator
 
 	private static String idToName(@IdRes int id) {
 		if (id == R.id.home_fragment) return "home";
+		else if (id == R.id.cp_menu_fragment) return "cpmenu";
 		else if (id == R.id.folders_fragment) return "folders";
 		else if (id == R.id.favorites_fragment) return "favorites";
 		else if (id == R.id.playlists_fragment) return "playlists";
