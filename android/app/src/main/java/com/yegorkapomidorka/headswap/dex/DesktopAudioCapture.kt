@@ -97,11 +97,14 @@ class DesktopAudioCapture(context: Context) {
         val delegated = true // PC-activated delegation is the only access backend here
         val ready = DelegatedDesktopAccess.isReady(context)
         val permission = DesktopAudioAccess.hasPermission(context)
+        // Essa: без активации - захват по разрешению записи экрана (ProjectionAudio)
+        val projected = !ready && ProjectionAudio.ready
         // Enable the CarLife sink only after an explicit setting + scoped activation.
-        current.usbAudioEnabled = enabled && delegated && ready && permission && usb
+        current.usbAudioEnabled = enabled && usb && ((delegated && ready && permission) || projected)
         val outputFresh = runCatching { canCaptureOutput?.invoke() == true }.getOrDefault(false)
-        val permitted = outputFresh && DesktopAudioPolicy.mayCapture(enabled, delegated, ready, permission,
-            usb, current.isCarlifeStarted && current.hasCarlifeLink, current.audioViaUsb)
+        val permitted = outputFresh && (DesktopAudioPolicy.mayCapture(enabled, delegated, ready, permission,
+            usb, current.isCarlifeStarted && current.hasCarlifeLink, current.audioViaUsb) ||
+            (projected && enabled && usb && current.isCarlifeStarted && current.hasCarlifeLink && current.audioViaUsb))
         if (!permitted) {
             if (!outputFresh && worker?.cancelled?.compareAndSet(false, true) == true)
                 AppLog.i("DESKTOP AUDIO: USB write lease expired; releasing playback capture", false)
@@ -160,6 +163,30 @@ class DesktopAudioCapture(context: Context) {
         }
     }
 
+    /** Essa: звук приложений (музыка, видео, игры, свой YouTube) по разрешению записи экрана, 48 кГц стерео. */
+    @SuppressLint("MissingPermission")
+    private fun openProjectionRecord(p: android.media.projection.MediaProjection): AudioRecord {
+        check(context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            "Нет разрешения на микрофон - без него Android не даёт захват звука"
+        }
+        val minimum = AudioRecord.getMinBufferSize(DesktopAudioPolicy.SAMPLE_RATE,
+            AudioFormat.CHANNEL_IN_STEREO, AudioFormat.ENCODING_PCM_16BIT)
+        check(minimum > 0) { "Android не поддерживает PCM 48 кГц, стерео" }
+        val cfg = android.media.AudioPlaybackCaptureConfiguration.Builder(p)
+            .addMatchingUsage(android.media.AudioAttributes.USAGE_MEDIA)
+            .addMatchingUsage(android.media.AudioAttributes.USAGE_GAME)
+            .addMatchingUsage(android.media.AudioAttributes.USAGE_UNKNOWN)
+            .build()
+        return AudioRecord.Builder()
+            .setAudioFormat(AudioFormat.Builder().setSampleRate(DesktopAudioPolicy.SAMPLE_RATE)
+                .setChannelMask(AudioFormat.CHANNEL_IN_STEREO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+            .setBufferSizeInBytes(maxOf(minimum * 2, DesktopAudioPolicy.READ_BYTES * 4))
+            .setAudioPlaybackCaptureConfig(cfg)
+            .build().also {
+                if (it.state != AudioRecord.STATE_INITIALIZED) { it.release(); error("Android не создал захват звука") }
+            }
+    }
+
     /** Пик PCM 16 бит little-endian (каждый 4-й сэмпл - хватает для волн), 0..1. */
     private fun peak(pcm: ByteArray): Float {
         var max = 0
@@ -183,7 +210,11 @@ class DesktopAudioCapture(context: Context) {
         var started = false
         var failure: Throwable? = null
         try {
-            if (context.checkSelfPermission(DesktopAudioPolicy.ROUTING_PERMISSION) == PackageManager.PERMISSION_GRANTED) {
+            val proj = ProjectionAudio.projection.takeIf { !DelegatedDesktopAccess.isReady(context) }
+            if (proj != null) {
+                record = openProjectionRecord(proj)
+                AppLog.i("ESSA ЗВУК: захват воспроизведения по записи экрана (без активации)", false)
+            } else if (context.checkSelfPermission(DesktopAudioPolicy.ROUTING_PERMISSION) == PackageManager.PERMISSION_GRANTED) {
                 try {
                     val separateNav = AaPrefs(context).navChannel.separateNavMix
                     if (!separateNav) AppLog.i("DESKTOP: подсказки как в 4.3 (MIX), голос навигатора в MEDIA", false)

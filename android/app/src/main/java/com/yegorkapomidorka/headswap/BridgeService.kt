@@ -271,6 +271,33 @@ class BridgeService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_PROJECTION) {
+            // Essa: разрешение записи экрана для звука «Простого главного». Тип mediaProjection - до getMediaProjection
+            val n = HeadswapNotification.build(this, CHANNEL, NOTIF_ID)
+            try {
+                startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+                val data: Intent? = if (Build.VERSION.SDK_INT >= 33) intent!!.getParcelableExtra(EXTRA_PROJECTION_DATA, Intent::class.java)
+                    else @Suppress("DEPRECATION") intent!!.getParcelableExtra(EXTRA_PROJECTION_DATA)
+                val mp = getSystemService(android.media.projection.MediaProjectionManager::class.java)
+                    .getMediaProjection(intent!!.getIntExtra(EXTRA_PROJECTION_CODE, 0), data!!)
+                mp.registerCallback(object : android.media.projection.MediaProjection.Callback() {
+                    override fun onStop() {
+                        main.post {
+                            if (com.yegorkapomidorka.headswap.dex.ProjectionAudio.projection === mp) {
+                                com.yegorkapomidorka.headswap.dex.ProjectionAudio.set(null)
+                                if (session != null && sessionMode == BridgeMode.DESKTOP) com.yegorkapomidorka.headswap.dex.ProjectionAudio.ask(this@BridgeService)
+                            }
+                        }
+                    }
+                }, main)
+                com.yegorkapomidorka.headswap.dex.ProjectionAudio.set(mp)
+                com.yegorkapomidorka.headswap.dex.ProjectionAudio.cancelAsk(this)
+            } catch (e: Exception) {
+                AppLog.e("ESSA ЗВУК: запись экрана не стартовала", e)
+            }
+            if (session == null && host == null && !linkWaiting && dongle == null && !boxOn) stopSelfResult(startId)
+            return stickiness()
+        }
         if (intent?.action == ACTION_SWITCH_MODE) {
             // Essa: плитка «Android Auto» в лаунчере / «В лаунчер» в уведомлении - другой режим на эту поездку
             onSwitchMode(BridgeMode.parse(intent.getStringExtra(EXTRA_MODE)))
@@ -356,6 +383,7 @@ class BridgeService : Service() {
             AppLog.i("сервис: стоп по команде")
             stopRequested = true
             modeOverride = null      // следующая поездка - в режиме из настроек
+            com.yegorkapomidorka.headswap.dex.ProjectionAudio.projection?.let { p -> com.yegorkapomidorka.headswap.dex.ProjectionAudio.set(null); runCatching { p.stop() } }
             if (sessionMode == BridgeMode.DESKTOP) {
                 DesktopMusicPlayback.cancel("explicit Stop")
                 cancelDesktopRecovery()
@@ -971,6 +999,7 @@ class BridgeService : Service() {
             CarLifeState.wlStage = WlStage.OFF
             btProbe.stop("машина ушла")
             modeOverride = null      // следующая поездка - в режиме из настроек
+            com.yegorkapomidorka.headswap.dex.ProjectionAudio.projection?.let { p -> com.yegorkapomidorka.headswap.dex.ProjectionAudio.set(null); runCatching { p.stop() } }
             stopCarNet(CarNetEvent.AUTO_OFF, "auto-off")
             pendingTcp6?.abort()
             WLog.ev(WLog.TRIGGER, "auto-off", "stopped" to true)
@@ -1690,12 +1719,14 @@ class BridgeService : Service() {
      * не даёт (while-in-use) - тогда остаёмся на connectedDevice.
      */
     private fun startForegroundTyped(n: Notification) {
+        // Essa: идёт запись экрана ради звука - тип mediaProjection не снимаем, иначе Android остановит проекцию
+        val projType = if (com.yegorkapomidorka.headswap.dex.ProjectionAudio.ready) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION else 0
         if (foregroundMode() == BridgeMode.DESKTOP) {
             // Headswap Desktop не снимает микрофон ни телефона, ни ГУ: только connectedDevice
-            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or projType)
             return
         }
-        var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        var type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or projType
         val micWanted = AaPrefs(this).micMode != MicMode.CAR &&
             checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (micWanted) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
@@ -1704,7 +1735,7 @@ class BridgeService : Service() {
             if (micWanted) AppLog.i("сервис: foreground-тип connectedDevice|microphone")
         } catch (e: Exception) {      // SecurityException или ForegroundServiceStartNotAllowedException
             AppLog.e("сервис: foreground-тип с microphone не дали, остаюсь на connectedDevice", e)
-            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or projType)
         }
     }
 
@@ -1737,6 +1768,7 @@ class BridgeService : Service() {
             CarLifeState.wlStage = WlStage.OFF
             btProbe.stop("машина ушла")
             modeOverride = null      // следующая поездка - в режиме из настроек
+            com.yegorkapomidorka.headswap.dex.ProjectionAudio.projection?.let { p -> com.yegorkapomidorka.headswap.dex.ProjectionAudio.set(null); runCatching { p.stop() } }
             stopCarNet(CarNetEvent.AUTO_OFF, "auto-off")
             WLog.ev(WLog.TRIGGER, "auto-off", "after" to "session")
         }
@@ -1914,6 +1946,9 @@ class BridgeService : Service() {
         /** Essa: режим на эту поездку поверх настройки (плитка «Android Auto» лаунчера). null - как в настройках. Главная нить. */
         @Volatile @JvmStatic var modeOverride: BridgeMode? = null
         const val ACTION_SWITCH_MODE = "com.yegorkapomidorka.headswap.SWITCH_MODE"
+        const val ACTION_PROJECTION = "com.yegorkapomidorka.headswap.PROJECTION"
+        const val EXTRA_PROJECTION_CODE = "projection_code"
+        const val EXTRA_PROJECTION_DATA = "projection_data"
         const val EXTRA_MODE = "mode"
         private const val SWITCH_REASON = "переключение режима"
 

@@ -55,6 +55,8 @@ class HomeConnector(context: Context, private val core: AaBridgeCore) :
         core.enableDesktopSurface(this)
         core.desktopMedia = DesktopMediaControl(context)
         status("Headswap: home screen")
+        // звук в машину без активации - по разрешению записи экрана (один тап за поездку)
+        if (!ProjectionAudio.ready) main.post { ProjectionAudio.ask(context) }
         try {
             ticker.scheduleWithFixedDelay({ if (!stopping.get()) runCatching { core.tick() } }, 500, 500, TimeUnit.MILLISECONDS)
         } catch (_: java.util.concurrent.RejectedExecutionException) {
