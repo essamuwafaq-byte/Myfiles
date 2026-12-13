@@ -25,7 +25,14 @@ jobs:
           done
       - name: Unit tests
         working-directory: android
-        run: chmod +x gradlew && ./gradlew --no-daemon :app:testDebugUnitTest --tests '*BlackScreenWatchdogTest*' --tests '*AaBridgeGraceTest*' --tests '*P2pPolicyTest*' --tests '*ArabicLatinTest*' --tests '*AapProtocolTest*'
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests '*BlackScreenWatchdogTest*' --tests '*AaBridgeGraceTest*' --tests '*P2pPolicyTest*' --tests '*ArabicLatinTest*' --tests '*AapProtocolTest*' 2>&1 | tee test.log || {
+            # ошибки компиляции и тестов - аннотациями: их видно без входа в GitHub
+            grep -E "^e: |error:|FAILED|What went wrong|Exception" test.log | head -30 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          }
       - name: Build APK
         working-directory: android
         run: ./gradlew --no-daemon :app:assembleDebug
