@@ -1768,6 +1768,17 @@ class BridgeService : Service() {
                 }, delay)
             }
         }
+        // Essa: переключение режима по кабелю - ГУ сама переоткрывает аксессуар не всегда (13.12: раз за 10 с, раз никогда);
+        // пробуем открыть его сами через 1, 3 и 6 с, пока новой сессии нет
+        if (reason.startsWith(SWITCH_REASON) && s.transportKind == TransportCaps.USB_AOA.kind && !stopRequested) {
+            for (d in longArrayOf(1000, 3000, 6000)) main.postDelayed({
+                if (session == null && !stopRequested && !wifiBMode &&
+                    getSystemService(UsbManager::class.java).accessoryList?.isNotEmpty() == true) {
+                    AppLog.i("ESSA: после переключения режима открываю USB-аксессуар заново (через $d мс)", true)
+                    try { startService(Intent(this, BridgeService::class.java)) } catch (e: Exception) { AppLog.e("ESSA USB reopen", e) }
+                }
+            }, d)
+        }
         // чёрный экран (BlackScreenWatchdog): считаем подряд идущие, рабочая сессия счётчик сбрасывает
         val watchdog = reason.startsWith(BlackScreenWatchdog.REASON_PREFIX)
         watchdogStreak = when {
