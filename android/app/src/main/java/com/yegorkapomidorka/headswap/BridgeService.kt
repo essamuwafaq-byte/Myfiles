@@ -285,7 +285,6 @@ class BridgeService : Service() {
                         main.post {
                             if (com.yegorkapomidorka.headswap.dex.ProjectionAudio.projection === mp) {
                                 com.yegorkapomidorka.headswap.dex.ProjectionAudio.set(null)
-                                if (session != null && sessionMode == BridgeMode.DESKTOP) com.yegorkapomidorka.headswap.dex.ProjectionAudio.ask(this@BridgeService)
                             }
                         }
                     }
