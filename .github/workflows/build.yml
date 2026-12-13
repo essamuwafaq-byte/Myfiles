@@ -31,7 +31,7 @@ jobs:
           chmod +x gradlew
           set -o pipefail
           ./gradlew --no-daemon :app:testDebugUnitTest --tests '*BlackScreenWatchdogTest*' --tests '*AaBridgeGraceTest*' --tests '*P2pPolicyTest*' 2>&1 | tee test.log || {
-            grep -E "^e: |error:|FAILED|What went wrong|Exception|expected" test.log | head -30 | while IFS= read -r l; do echo "::error::$l"; done
+            grep -E -A4 "^e: |error:|FAILED|What went wrong|Exception|expected" test.log | grep -v "^--$" | head -40 | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           }
       - name: Build APK
