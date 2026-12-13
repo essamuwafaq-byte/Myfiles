@@ -1566,7 +1566,7 @@ class BridgeService : Service() {
         WLog.ev(WLog.LINK, "switch-mode", "to" to target.key, "session" to (s != null))
         if (s == null || stopRequested || sessionMode == target) return
         if (sessionMode == BridgeMode.DESKTOP) cancelDesktopRecovery()
-        s.close("переключение режима: ${target.key}")
+        s.close("$SWITCH_REASON: ${target.key}")
     }
 
     private fun cancelDesktopRecovery() {
@@ -1770,13 +1770,15 @@ class BridgeService : Service() {
             // беспровод: ГУ ушла (обрыв Wi-Fi, выключили машину) - снова маяк и ожидание, AA пока тёплая (grace)
             CarLifeState.wireless = getString(R.string.wl_state_lost)
             CarLifeState.wlStage = WlStage.WAIT
-            val delay = if (watchdog) BlackScreenWatchdog.rearmDelayMs(watchdogStreak) else WIFI_B_REARM_MS
+            // Essa: переключение режима кнопкой - без пауз, машина ждёт новый режим
+            val switching = reason.startsWith(SWITCH_REASON)
+            val delay = if (switching) 0L else if (watchdog) BlackScreenWatchdog.rearmDelayMs(watchdogStreak) else WIFI_B_REARM_MS
             WLog.ev(WLog.LINK, "rearm", "after" to reason, "streak" to watchdogStreak, "delayMs" to delay)
             if (watchdog && watchdogStreak >= 2 && btProbe.idle()) btProbe.restart("watchdog")      // свежий SDP: ГУ заново по Bluetooth
             main.postDelayed({
                 if (wifiBMode && !stopRequested && session == null && !linkWaiting) startWifiB()
                 // ГУ закрыла сессию, Bluetooth жив, а группу сама не поднимает (Levin 12.12) - входим заново сами
-                if (wifiBMode && !stopRequested && session == null) btProbe.onSessionGone()
+                if (wifiBMode && !stopRequested && session == null) btProbe.onSessionGone(firstMs = if (switching) 200L else null)
             }, delay)
         }
     }
@@ -1893,6 +1895,7 @@ class BridgeService : Service() {
         @Volatile @JvmStatic var modeOverride: BridgeMode? = null
         const val ACTION_SWITCH_MODE = "com.yegorkapomidorka.headswap.SWITCH_MODE"
         const val EXTRA_MODE = "mode"
+        private const val SWITCH_REASON = "переключение режима"
 
         /** Переключить режим на эту поездку: лаунчер -> Android Auto и обратно. Только при живом сервисе. */
         fun switchMode(ctx: Context, mode: BridgeMode) {

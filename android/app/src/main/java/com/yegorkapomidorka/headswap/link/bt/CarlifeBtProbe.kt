@@ -289,7 +289,7 @@ class CarlifeBtProbe(
      * рвём RFCOMM ([P2pPolicy.REJOIN_DROP_BT_FAST]). Уже идущий rejoin не трогаем.
      * @return true - запустили rejoin
      */
-    fun onSessionGone(): Boolean {
+    fun onSessionGone(firstMs: Long? = null): Boolean {
         val s = active
         if (!running || s == null) return false
         if (rejoining) {
@@ -305,12 +305,13 @@ class CarlifeBtProbe(
         WLog.ev(WLog.P2P, "rejoin-arm", "cached" to (lastTarget != null), "why" to "session-gone", "fast" to true)
         AppLog.i("Wi-Fi Direct: ГУ закрыла сессию, Bluetooth жив - вхожу в группу заново и прошу у ГУ реквизиты")
         CarLifeState.btProbe = "ГУ закрыла сессию, переподключаюсь"
-        scheduleRejoin(g, s, 0)
+        scheduleRejoin(g, s, 0, firstMs)
         return true
     }
 
-    private fun scheduleRejoin(g: Int, s: BluetoothSocket, attempt: Int) {
-        val d = P2pPolicy.rejoinDelayMs(attempt, fastRejoin)
+    /** [firstMs] - своя пауза перед этим шагом (Essa: переключение режима кнопкой - сразу, без 2 с). */
+    private fun scheduleRejoin(g: Int, s: BluetoothSocket, attempt: Int, firstMs: Long? = null) {
+        val d = firstMs ?: P2pPolicy.rejoinDelayMs(attempt, fastRejoin)
         if (d == null) {
             WLog.ev(WLog.P2P, "rejoin-give-up", "attempts" to attempt)
             AppLog.i("Wi-Fi Direct: ГУ не подняла группу за $attempt запросов, жду переподключения Bluetooth")
