@@ -32,6 +32,8 @@ import me.aap.utils.pref.BasicPreferenceStore;
 import me.aap.utils.pref.PrefCondition;
 import me.aap.utils.pref.PreferenceSet;
 import me.aap.utils.pref.PreferenceStore;
+import me.aap.utils.pref.PreferenceStore.Pref;
+import me.aap.utils.function.Supplier;
 import me.aap.utils.text.TextUtils;
 import me.aap.utils.ui.fragment.FilePickerFragment;
 import me.aap.utils.vfs.VirtualFileSystem;
@@ -88,6 +90,38 @@ public class TvM3uFileSystemProvider extends M3uFileSystemProvider {
 	private FutureSupplier<Boolean> requestPrefs(MainActivityDelegate a, PreferenceStore ps) {
 		PreferenceSet prefs = new PreferenceSet();
 		PreferenceSet sub;
+
+		// Xtream Codes login: filling server, user and password fills the playlist and EPG addresses below
+		sub = prefs.subSet(o -> o.title = R.string.xtream_login);
+		sub.addStringPref(o -> {
+			o.store = ps;
+			o.pref = XTREAM_SERVER;
+			o.title = R.string.xtream_server;
+			o.stringHint = "http://example.com:8080";
+			o.trim = true;
+		});
+		sub.addStringPref(o -> {
+			o.store = ps;
+			o.pref = XTREAM_USER;
+			o.title = R.string.xtream_user;
+			o.trim = true;
+		});
+		sub.addStringPref(o -> {
+			o.store = ps;
+			o.pref = XTREAM_PASS;
+			o.title = R.string.xtream_pass;
+			o.trim = true;
+		});
+		xtreamListener = (store, changed) -> {
+			for (Pref<?> p : changed) {
+				String n = p.getName();
+				if (n.equals(XTREAM_SERVER.getName()) || n.equals(XTREAM_USER.getName()) || n.equals(XTREAM_PASS.getName())) {
+					applyXtream(store);
+					return;
+				}
+			}
+		};
+		ps.addBroadcastListener(xtreamListener);
 
 		prefs.addStringPref(o -> {
 			o.store = ps;
@@ -217,6 +251,20 @@ public class TvM3uFileSystemProvider extends M3uFileSystemProvider {
 		f.setResponseTimeout(ps.getIntPref(RESP_TIMEOUT));
 	}
 
+	/** All three Xtream fields filled: write the playlist and EPG addresses, and a name if there is none. */
+	static void applyXtream(PreferenceStore ps) {
+		String server = ps.getStringPref(XTREAM_SERVER);
+		String user = ps.getStringPref(XTREAM_USER);
+		String pass = ps.getStringPref(XTREAM_PASS);
+		if (!Xtream.isComplete(server, user, pass)) return;
+		try (PreferenceStore.Edit e = ps.editPreferenceStore()) {
+			e.setStringPref(URL, Xtream.playlistUrl(server, user, pass));
+			e.setStringPref(EPG_URL, Xtream.epgUrl(server, user, pass));
+			String name = ps.getStringPref(NAME);
+			if ((name == null) || TextUtils.isBlank(name)) e.setStringPref(NAME, "Xtream TV");
+		}
+	}
+
 	public static void removeSource(TvM3uFile f) {
 		Log.d("Removing TV source ", f);
 		f.cleanUp();
@@ -225,6 +273,12 @@ public class TvM3uFileSystemProvider extends M3uFileSystemProvider {
 	protected String getTitle(MainActivityDelegate a) {
 		return a.getString(R.string.add_tv_source);
 	}
+
+	static final Pref<Supplier<String>> XTREAM_SERVER = Pref.s("XTREAM_SERVER");
+	static final Pref<Supplier<String>> XTREAM_USER = Pref.s("XTREAM_USER");
+	static final Pref<Supplier<String>> XTREAM_PASS = Pref.s("XTREAM_PASS");
+	/** Listeners are held weakly by the store: keep the current one alive while the dialog is open. */
+	private static PreferenceStore.Listener xtreamListener;
 
 	private static final class PrefsHolder extends BasicPreferenceStore {
 		static final PrefsHolder instance = new PrefsHolder();

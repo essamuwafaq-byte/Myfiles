@@ -12,23 +12,27 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Accept SDK licenses
-        run: yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-      - name: Unit tests
-        env:
-          NO_GS: 'true'
-        run: chmod +x gradlew && ./gradlew --no-daemon :tv:testAutoReleaseUnitTest -PABI=arm64-v8a -PAPP_ID=com.essa.carplayer || ./gradlew --no-daemon :tv:testDebugUnitTest -PABI=arm64-v8a
-      - name: Build APK
+      - name: Test and build APK
         env:
           NO_GS: 'true'
         run: |
-          CMAKE_PATH="$(find $ANDROID_SDK_ROOT/cmake/* -maxdepth 1 -type d -name bin | sort -V | tail -1)"
-          export PATH=$CMAKE_PATH:$PATH
-          ./gradlew --no-daemon fermata:packageAutoReleaseUniversalApk -PABI=arm64-v8a -PAPP_ID=com.essa.carplayer
-          find fermata/build/outputs -name '*.apk' -exec ls -la {} \;
-          mkdir -p dist && cp $(find fermata/build/outputs -name '*.apk' | head -1) dist/car-player.apk
+          chmod +x gradlew
+          CMAKE_PATH="$(find $ANDROID_SDK_ROOT/cmake/* -maxdepth 1 -type d -name bin 2>/dev/null | sort -V | tail -1)"
+          [ -n "$CMAKE_PATH" ] && export PATH=$CMAKE_PATH:$PATH
+          set -o pipefail
+          ./gradlew --no-daemon :tv:testAutoDebugUnitTest fermata:packageAutoReleaseUniversalApk \
+            -PABI=arm64-v8a -PAPP_ID=com.essa.carplayer "-PAPP_NAME=Car Player" 2>&1 | tee build.log || {
+            # failures as annotations: readable from the public API without logging in
+            grep -E "error:|e: |What went wrong|FAILED|Exception|Caused by|> " build.log | grep -v "^> Task" | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          }
+          mkdir -p dist && cp "$(find fermata/build/outputs -name '*.apk' | head -1)" dist/car-player.apk
+          ls -la dist
       - uses: actions/upload-artifact@v4
         with:
           name: car-player

@@ -24,4 +24,8 @@
     <string name="connection_settings">Connection settings</string>
 
     <string name="err_failed_to_add_tv_source">Failed to add source: %1$s</string>
+    <string name="xtream_login">Xtream login</string>
+    <string name="xtream_server">Server</string>
+    <string name="xtream_user">Username</string>
+    <string name="xtream_pass">Password</string>
 </resources>
