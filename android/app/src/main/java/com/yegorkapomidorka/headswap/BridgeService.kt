@@ -279,7 +279,7 @@ class BridgeService : Service() {
                 val data: Intent? = if (Build.VERSION.SDK_INT >= 33) intent!!.getParcelableExtra(EXTRA_PROJECTION_DATA, Intent::class.java)
                     else @Suppress("DEPRECATION") intent!!.getParcelableExtra(EXTRA_PROJECTION_DATA)
                 val mp = getSystemService(android.media.projection.MediaProjectionManager::class.java)
-                    .getMediaProjection(intent!!.getIntExtra(EXTRA_PROJECTION_CODE, 0), data!!)
+                    .getMediaProjection(intent!!.getIntExtra(EXTRA_PROJECTION_CODE, 0), data!!) ?: error("MediaProjection = null")
                 mp.registerCallback(object : android.media.projection.MediaProjection.Callback() {
                     override fun onStop() {
                         main.post {
