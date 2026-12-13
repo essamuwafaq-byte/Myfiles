@@ -25,7 +25,7 @@ jobs:
           done
       - name: Unit tests
         working-directory: android
-        run: chmod +x gradlew && ./gradlew --no-daemon :app:testDebugUnitTest --tests '*BlackScreenWatchdogTest*' --tests '*AaBridgeGraceTest*'
+        run: chmod +x gradlew && ./gradlew --no-daemon :app:testDebugUnitTest --tests '*BlackScreenWatchdogTest*' --tests '*AaBridgeGraceTest*' --tests '*P2pPolicyTest*'
       - name: Build APK
         working-directory: android
         run: ./gradlew --no-daemon :app:assembleDebug
