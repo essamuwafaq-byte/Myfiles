@@ -46,6 +46,9 @@ object P2pPolicy {
      */
     const val REJOIN_DROP_BT_FAST = 2
 
+    /** После быстрого rejoin вошли в группу, а ГУ за это время не открыла TCP (Essa 15.12, Levin): рвём RFCOMM. */
+    const val JOINED_NO_TCP_MS = 10_000L
+
     const val REJOIN_ATTEMPTS = 60
     const val REJOIN_DROP_BT_AFTER = 4
 }

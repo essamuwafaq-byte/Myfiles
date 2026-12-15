@@ -252,10 +252,20 @@ class CarlifeBtProbe(
     private fun onP2pJoined(ip: java.net.Inet4Address) {
         p2pIp = ip.hostAddress
         CarLifeState.btProbe = "телефон в группе ГУ (${ip.hostAddress})" + if (ipRequested) "" else ", ГУ ещё не просила IP"
+        val wasFast = rejoining && fastRejoin
         if (rejoining) WLog.ev(WLog.P2P, "rejoin-joined", "ipRequested" to ipRequested, "fast" to fastRejoin)
         rejoining = false
         fastRejoin = false
-        rejoinGen++
+        val g = ++rejoinGen
+        // Essa 15.12 (Levin, после заднего хода): ГУ закрыла сессию, мы вошли в группу, а ГУ молчит - ни IP_REQUEST,
+        // ни TCP, чёрный экран до перезапуска машины. Вошли после быстрого rejoin, а сессии нет - рвём RFCOMM.
+        val s = active
+        if (wasFast && s != null) main.postDelayed({
+            if (g == rejoinGen && running && active === s) {
+                WLog.ev(WLog.P2P, "joined-no-tcp", "ms" to P2pPolicy.JOINED_NO_TCP_MS)
+                dropBt(s, -1)
+            }
+        }, P2pPolicy.JOINED_NO_TCP_MS)
         onJoined()
         // MD_WIFI_IP только на IP_REQUEST, как Baidu (BluetoothWirlessHelper:65-69, 289-291): без запроса не шлём
         sendIpIfReady()
@@ -289,6 +299,13 @@ class CarlifeBtProbe(
      * рвём RFCOMM ([P2pPolicy.REJOIN_DROP_BT_FAST]). Уже идущий rejoin не трогаем.
      * @return true - запустили rejoin
      */
+    /** Новая сессия CarLife поднялась (главная нить): проверки «вошли в группу, а ГУ молчит» снимаем. */
+    fun onSessionUp() {
+        rejoinGen++
+        rejoining = false
+        fastRejoin = false
+    }
+
     fun onSessionGone(firstMs: Long? = null): Boolean {
         val s = active
         if (!running || s == null) return false
