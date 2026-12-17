@@ -24,12 +24,12 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.setBackgroundColor(Color.parseColor("#FFF1E4"));
+        root.setBackgroundColor(Color.parseColor("#CFF3E8"));
         root.setPadding(64, 64, 64, 64);
         TextView t = new TextView(this);
-        t.setText("Sunset Icons\n\nTo apply: long-press your home screen \u2192 Wallpapers & style \u2192 Icons \u2192 Sunset Icons.\n\nSome apps missing their sunset icon? Tap the button, then paste the list to Claude.");
+        t.setText("Ocean Icons\n\nTo apply: long-press your home screen \u2192 Wallpapers & style \u2192 Icons \u2192 Ocean Icons.\n\nSome apps missing their ocean icon? Tap the button, then paste the list to Claude.");
         t.setTextSize(18);
-        t.setTextColor(Color.parseColor("#3A2200"));
+        t.setTextColor(Color.parseColor("#0B2537"));
         t.setGravity(Gravity.CENTER);
         root.addView(t);
         Button copy = new Button(this);
@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
                 lines.add(r.loadLabel(pm) + " = " + r.activityInfo.packageName + "/" + r.activityInfo.name);
             }
             Collections.sort(lines, String.CASE_INSENSITIVE_ORDER);
-            StringBuilder sb = new StringBuilder("Sunset Icons app list:\n");
+            StringBuilder sb = new StringBuilder("Ocean Icons app list:\n");
             for (String l : lines) sb.append(l).append('\n');
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("apps", sb.toString()));

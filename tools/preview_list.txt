@@ -1,157 +1,157 @@
-g_chart_amber	365Scores
-g_car_yellow	AAEnabler
-g_wifi_amber	alwatani
-g_bag_orange	Amazon Shopping
-g_download_wine	APKMirror Installer (beta)
-g_wifi_pink	Asiacell
-g_shield_wine	AynIQ عين العراق
-g_car_orange	Baly
-g_bag_coral	Best Buy
-g_download_coral	BitTorrent
-g_pill_coral	BNF
-g_bed_yellow	Booking.com
-g_brave_amber	Brave
-g_dollar_rasp	BudgetIt
-g_calculator_peach	Calculator
-g_calculator_peach	Calculator
-g_calendar_rasp	Calendar
-g_camera_rasp	Camera
-g_palette_amber	Canva
-g_car_yellow	Car Player
-g_chatgpt_pink	ChatGPT
-g_chrome_pink	Chrome
-g_tv_orange	CinemaHome
-g_claude_pink	Claude
-g_clock_coral	Clock
-g_phone_wine	Clone Phone
-g_chat_yellow	Community
-g_compass_wine	Compass
-g_person_coral	Contacts
-g_cpu_amber	CPU-Z
-g_chat_orange	DeepSeek
-g_bag_peach	Defacto
-g_discord_wine	Discord
-g_doc_pink	Docs
-g_doc_amber	Documents
-g_download_coral	Downloader
-g_folder_orange	Drive
-g_bag_pink	Elryan
-g_cctv_peach	EZVIZ
-g_box_rasp	F-Droid
-g_facebook_rasp	Facebook
-g_folder_amber	Files
-g_pin_rasp	Find Hub
-g_dots_peach	Fitbit
-g_plane_peach	Flightradar24
-g_bolt_coral	Fluxer
-g_gamepad_coral	G2A
-g_gamepad_rasp	Game Assistant
-g_sparkle_coral	Gemini
-g_mail_yellow	Gmail
-g_google_pink	Google
-g_google_amber	Google One
-g_tv_amber	Google TV
-g_shield_amber	gudea
-g_car_amber	Headswap
-g_home_orange	Home
-g_instagram_coral	Instagram
-g_globe_rasp	Internet
-g_tv_pink	IPTV Smarters Pro
-g_tv_rasp	IPVIO Stream
-g_remote_yellow	IR Remote
-g_video_pink	Iraqi Cinema
-g_bag_coral	Jum3a
-g_lens_coral	Lens
-g_image_peach	Lightroom
-g_linkedin_yellow	LinkedIn
-g_pin_orange	Maps
-g_pill_amber	Medscape
-g_video_rasp	Meet
-g_bag_yellow	Mercato
-g_card_rasp	Mercato Smart Agent
-g_doc_amber	Merge PDFs
-g_chat_amber	Messages
-g_messenger_yellow	Messenger
-g_tool_orange	MicroG RE
-g_sheet_orange	Microsoft Excel
-g_keyboard_amber	Microsoft SwiftKey Keyboard
-g_sparkle_coral	Mind Pilot
-g_sparkle_yellow	Mind Space
-g_bag_peach	Miswag
-g_tool_orange	Morphe
-g_tool_coral	Morphe Helper
-g_tv_pink	mtivi
-g_folder_orange	My Files
-g_folder_orange	My Files
-g_tv_peach	Netflix
-g_note_yellow	Notes
-g_tv_yellow	Nuvio + IPTV
-g_tv_pink	Nyx Player
-g_bag_rasp	O3 Ozoon
-g_home_pink	Open Launcher
-g_bag_amber	Orderii
-g_sparkle_amber	Orrin
-g_upload_peach	OS Updater
-g_scan_yellow	OSee
-g_tv_pink	OTT Navigator
-g_phone_rasp	Phone
-g_shield_pink	Phone Manager
-g_photos_pink	Photos
-g_photos_pink	Photos
-g_playstore_amber	Play Store
-g_dollar_coral	Pocket Sense
-g_slides_orange	PowerPoint
-g_shield_wine	Proton VPN
-g_gamepad_pink	PS App
-g_plane_coral	Qatar Airways
-g_box_coral	RAR
-g_mic_peach	Recorder
-g_reddit_amber	Reddit
-g_shield_wine	Safety
-g_moon_rasp	Salatuk
-g_heart_peach	Samsung Health
-g_folder_orange	Send Files To TV
-g_settings_pink	Settings
-g_sheet_pink	Sheets
-g_home_yellow	SmartHome
-g_gauge_wine	Speedtest
-g_steam_rasp	Steam
-g_tv_coral	StreamVault
-g_sparkle_amber	Sunset Icons
-g_card_amber	SuperQi
-g_food_peach	talabat
-g_home_wine	TCL Home
-g_gamepad_amber	Teami Pro
-g_telegram_pink	Telegram
-g_cloud_coral	The Weather Channel
-g_palette_orange	Theme Store
-g_tv_coral	TiviMate
-g_tv_pink	TOD
-g_home_wine	TOSOT+
-g_food_amber	Toters
-g_chart_orange	TradingView
-g_translate_rasp	Translate
-g_translate_rasp	Translate
-g_tv_rasp	TREX PRO
-g_phone_peach	Truecaller
-g_twitch_coral	Twitch
-g_phone_peach	Viber
-g_video_wine	Videos
-g_cone_yellow	VLC
-g_card_pink	Wallet
-g_food_peach	Wasil
-g_waze_rasp	Waze
-g_cloud_amber	Weather
-g_whatsapp_peach	WhatsApp
-g_gamepad_wine	Where Winds Meet
-g_doc_peach	Word
-g_x_rasp	X
-g_home_coral	Xiaomi Home
-g_car_wine	Xtream Player
-g_youtube_amber	YouTube
-g_music_amber	YT Music
-g_music_amber	YT Music
-g_video_rasp	YT Studio
-g_wifi_yellow	Zain Iraq
-g_card_pink	ZainCash
-g_moon_wine	Zen Space
+g_chart_sea	365Scores
+g_car_navy	AAEnabler
+g_wifi_foam	alwatani
+g_bag_sea	Amazon Shopping
+g_download_ink	APKMirror Installer (beta)
+g_wifi_aqua	Asiacell
+g_shield_navy	AynIQ عين العراق
+g_car_ink	Baly
+g_bag_foam	Best Buy
+g_download_foam	BitTorrent
+g_pill_ink	BNF
+g_bed_sea	Booking.com
+g_brave_navy	Brave
+g_dollar_ink	BudgetIt
+g_calculator_foam	Calculator
+g_calculator_foam	Calculator
+g_calendar_foam	Calendar
+g_camera_sky	Camera
+g_palette_ink	Canva
+g_car_foam	Car Player
+g_chatgpt_aqua	ChatGPT
+g_chrome_foam	Chrome
+g_tv_ink	CinemaHome
+g_claude_sky	Claude
+g_clock_ink	Clock
+g_phone_foam	Clone Phone
+g_chat_mint	Community
+g_compass_mint	Compass
+g_person_sea	Contacts
+g_cpu_mint	CPU-Z
+g_chat_aqua	DeepSeek
+g_bag_mint	Defacto
+g_discord_sky	Discord
+g_doc_sky	Docs
+g_doc_sky	Documents
+g_download_navy	Downloader
+g_folder_ink	Drive
+g_bag_mint	Elryan
+g_cctv_navy	EZVIZ
+g_box_foam	F-Droid
+g_facebook_aqua	Facebook
+g_folder_aqua	Files
+g_pin_navy	Find Hub
+g_dots_sky	Fitbit
+g_plane_sea	Flightradar24
+g_bolt_aqua	Fluxer
+g_gamepad_sky	G2A
+g_gamepad_foam	Game Assistant
+g_sparkle_aqua	Gemini
+g_mail_aqua	Gmail
+g_google_aqua	Google
+g_google_mint	Google One
+g_tv_mint	Google TV
+g_shield_ink	gudea
+g_car_ink	Headswap
+g_home_sky	Home
+g_instagram_sky	Instagram
+g_globe_ink	Internet
+g_tv_sea	IPTV Smarters Pro
+g_tv_ink	IPVIO Stream
+g_remote_sea	IR Remote
+g_video_aqua	Iraqi Cinema
+g_bag_ink	Jum3a
+g_lens_sky	Lens
+g_image_aqua	Lightroom
+g_linkedin_foam	LinkedIn
+g_pin_sea	Maps
+g_pill_navy	Medscape
+g_video_foam	Meet
+g_bag_aqua	Mercato
+g_card_foam	Mercato Smart Agent
+g_doc_sky	Merge PDFs
+g_chat_sky	Messages
+g_messenger_sky	Messenger
+g_tool_ink	MicroG RE
+g_sheet_sky	Microsoft Excel
+g_keyboard_ink	Microsoft SwiftKey Keyboard
+g_sparkle_navy	Mind Pilot
+g_sparkle_foam	Mind Space
+g_bag_sky	Miswag
+g_tool_navy	Morphe
+g_tool_foam	Morphe Helper
+g_tv_ink	mtivi
+g_folder_aqua	My Files
+g_folder_aqua	My Files
+g_tv_navy	Netflix
+g_note_mint	Notes
+g_tv_sea	Nuvio + IPTV
+g_tv_aqua	Nyx Player
+g_bag_foam	O3 Ozoon
+g_home_ink	Open Launcher
+g_bag_aqua	Orderii
+g_sparkle_sky	Orrin
+g_upload_mint	OS Updater
+g_scan_ink	OSee
+g_tv_sky	OTT Navigator
+g_phone_navy	Phone
+g_shield_mint	Phone Manager
+g_photos_sea	Photos
+g_photos_sea	Photos
+g_playstore_ink	Play Store
+g_dollar_foam	Pocket Sense
+g_slides_mint	PowerPoint
+g_shield_foam	Proton VPN
+g_gamepad_ink	PS App
+g_plane_navy	Qatar Airways
+g_box_ink	RAR
+g_mic_sea	Recorder
+g_reddit_ink	Reddit
+g_shield_foam	Safety
+g_moon_foam	Salatuk
+g_heart_sky	Samsung Health
+g_folder_ink	Send Files To TV
+g_settings_mint	Settings
+g_sheet_mint	Sheets
+g_home_sea	SmartHome
+g_gauge_navy	Speedtest
+g_steam_mint	Steam
+g_tv_ink	StreamVault
+g_sparkle_mint	Sunset Icons
+g_card_aqua	SuperQi
+g_food_aqua	talabat
+g_home_navy	TCL Home
+g_gamepad_foam	Teami Pro
+g_telegram_aqua	Telegram
+g_cloud_ink	The Weather Channel
+g_palette_navy	Theme Store
+g_tv_sky	TiviMate
+g_tv_mint	TOD
+g_home_sea	TOSOT+
+g_food_ink	Toters
+g_chart_aqua	TradingView
+g_translate_navy	Translate
+g_translate_navy	Translate
+g_tv_sea	TREX PRO
+g_phone_sky	Truecaller
+g_twitch_sea	Twitch
+g_phone_ink	Viber
+g_video_aqua	Videos
+g_cone_ink	VLC
+g_card_foam	Wallet
+g_food_sea	Wasil
+g_waze_mint	Waze
+g_cloud_ink	Weather
+g_whatsapp_foam	WhatsApp
+g_gamepad_mint	Where Winds Meet
+g_doc_navy	Word
+g_x_ink	X
+g_home_ink	Xiaomi Home
+g_car_aqua	Xtream Player
+g_youtube_ink	YouTube
+g_music_ink	YT Music
+g_music_ink	YT Music
+g_video_navy	YT Studio
+g_wifi_sky	Zain Iraq
+g_card_foam	ZainCash
+g_moon_sea	Zen Space

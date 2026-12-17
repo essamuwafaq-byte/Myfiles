@@ -1,9 +1,9 @@
-# Builds the Sunset Icons pack from tools/apps.txt (the list copied by the app's "Copy my app list" button).
+# Builds the Ocean Icons pack (formerly Sunset Icons) from tools/apps.txt (the list copied by the app's "Copy my app list" button).
 import cairosvg, os, re, sys, hashlib
 R = sys.argv[1]
 res = os.path.join(R, "app/src/main/res")
 os.makedirs(res + "/drawable-nodpi", exist_ok=True); os.makedirs(res + "/xml", exist_ok=True); os.makedirs(R + "/app/src/main/assets", exist_ok=True)
-C = {"coral":("#FF6F61","#3A0E09"),"amber":("#FFB347","#3A2200"),"yellow":("#FFE08A","#3A2A00"),"rasp":("#C2255C","#FFFFFF"),"pink":("#FF8FA3","#4A1020"),"orange":("#FF9F43","#2A1000"),"peach":("#FFD6A5","#4A2A00"),"wine":("#7A1E3C","#FFFFFF")}
+C = {"navy":("#0B2537","#7FE0C4"),"sea":("#1F6E99","#FFFFFF"),"mint":("#7FE0C4","#0B2537"),"foam":("#CFF3E8","#0B2537"),"aqua":("#5CC8D6","#0B2537"),"sky":("#9CC9EE","#0B2537"),"ink":("#2A4F8F","#FFFFFF")}
 ORDER = list(C)
 G = {
 "youtube":"M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9l5 3-5 3z",
@@ -106,7 +106,7 @@ RULES = [
 ("tcl home","home"),("tosot","home"),("ezviz","cctv"),("ir remote","remote"),("alwatani","wifi"),("zain iraq","wifi"),("asiacell","wifi"),
 ("swiftkey","keyboard"),("rar","box"),("bittorrent","download"),("downloader","download"),("apkmirror","download"),("f-droid","box"),
 ("morphe","tool"),("microg","tool"),("os updater","upload"),("cpu-z","cpu"),("clone phone","swap"),("community","chat"),
-("zen space","moon"),("merge pdf","doc"),("open launcher","home"),("sunset icons","sparkle"),("365scores","chart"),("teami","gamepad"),
+("zen space","moon"),("merge pdf","doc"),("open launcher","home"),("sunset icons","sparkle"),("ocean icons","sparkle"),("365scores","chart"),("teami","gamepad"),
 ("gudea","shield"),("aynIQ".lower(),"shield"),("fluxer","bolt"),("orrin","sparkle"),
 ]
 def glyph_for(label):
@@ -151,7 +151,7 @@ for key, comp, label in items:
 xml.append('</resources>')
 x = "\n".join(xml) + "\n"
 open(f"{res}/xml/appfilter.xml","w").write(x); open(R + "/app/src/main/assets/appfilter.xml","w").write(x)
-dr = ['<?xml version="1.0" encoding="utf-8"?>','<resources>','  <version>1</version>','  <category title="Sunset" />'] + [f'  <item drawable="{k}" />' for k in sorted(made)] + ['</resources>']
+dr = ['<?xml version="1.0" encoding="utf-8"?>','<resources>','  <version>1</version>','  <category title="Ocean" />'] + [f'  <item drawable="{k}" />' for k in sorted(made)] + ['</resources>']
 open(f"{res}/xml/drawable.xml","w").write("\n".join(dr)+"\n")
 open(os.path.join(R, "tools/preview_list.txt"), "w").write("\n".join(f"{k}\t{l}" for k, c, l in items))
 print(len(items), "apps,", len(made), "icon images,", sum(1 for k,_,_ in items if k.startswith("l_")), "letter icons")

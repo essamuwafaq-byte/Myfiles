@@ -38,4 +38,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete sunset-icons --yes --cleanup-tag 2>/dev/null || true
-          gh release create sunset-icons dist/sunset-icons.apk --target "$GITHUB_SHA" --title "Sunset Icons" --notes "Sunset icon pack for OnePlus. Install the APK, then Wallpapers & style > Icons > Sunset Icons."
+          gh release create sunset-icons dist/sunset-icons.apk --target "$GITHUB_SHA" --title "Ocean Icons" --notes "Ocean icon pack for OnePlus. Install the APK, then Wallpapers & style > Icons > Ocean Icons."
