@@ -115,8 +115,7 @@ M = [
 ("weather","com.coloros.weather2/com.coloros.weather.main.view.WeatherMainActivity"),
 ]
 xml = ['<?xml version="1.0" encoding="utf-8"?>', '<resources>',
- '  <iconback img1="iconback1" img2="iconback2" img3="iconback3" img4="iconback4" img5="iconback5" img6="iconback6" img7="iconback7" img8="iconback8" />',
- '  <scale factor="0.72" />']
+]
 for d, c in M:
     xml.append(f'  <item component="ComponentInfo{{{c}}}" drawable="{d}" />')
 xml.append('</resources>')
