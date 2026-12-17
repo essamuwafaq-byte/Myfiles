@@ -1,0 +1,41 @@
+name: Build Sunset Icons (Essa)
+on:
+  push:
+    branches: [ essa/sunset-icons ]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build APK
+        run: |
+          set -o pipefail
+          gradle --no-daemon assembleDebug 2>&1 | tee build.log || {
+            grep -E "error:|What went wrong|FAILED|Exception|> " build.log | grep -v "^> Task" | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          }
+          mkdir -p dist && cp app/build/outputs/apk/debug/app-debug.apk dist/sunset-icons.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sunset-icons
+          path: dist/sunset-icons.apk
+      - name: Publish download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete sunset-icons --yes --cleanup-tag 2>/dev/null || true
+          gh release create sunset-icons dist/sunset-icons.apk --target "$GITHUB_SHA" --title "Sunset Icons" --notes "Sunset icon pack for OnePlus. Install the APK, then Wallpapers & style > Icons > Sunset Icons."

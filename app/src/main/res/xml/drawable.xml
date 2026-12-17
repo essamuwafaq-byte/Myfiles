@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <version>1</version>
+  <category title="Sunset" />
+  <item drawable="youtube" />
+  <item drawable="instagram" />
+  <item drawable="facebook" />
+  <item drawable="whatsapp" />
+  <item drawable="chatgpt" />
+  <item drawable="photos" />
+  <item drawable="gmail" />
+  <item drawable="maps" />
+  <item drawable="chrome" />
+  <item drawable="brave" />
+  <item drawable="phone" />
+  <item drawable="messages" />
+  <item drawable="camera" />
+  <item drawable="settings" />
+  <item drawable="claude" />
+  <item drawable="playstore" />
+  <item drawable="calendar" />
+  <item drawable="spotify" />
+  <item drawable="google" />
+  <item drawable="playstation" />
+  <item drawable="telegram" />
+  <item drawable="contacts" />
+  <item drawable="clock" />
+  <item drawable="files" />
+  <item drawable="calculator" />
+  <item drawable="gallery" />
+</resources>
