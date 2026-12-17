@@ -24,12 +24,12 @@ public class MainActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.setBackgroundColor(Color.parseColor("#1A1048"));
+        root.setBackgroundColor(Color.parseColor("#781018"));
         root.setPadding(64, 64, 64, 64);
         TextView t = new TextView(this);
-        t.setText("Space Icons\n\nTo apply: long-press your home screen \u2192 Wallpapers & style \u2192 Icons \u2192 Space Icons.\n\nSome apps missing their space icon? Tap the button, then paste the list to Claude.");
+        t.setText("Red Icons\n\nTo apply: long-press your home screen \u2192 Wallpapers & style \u2192 Icons \u2192 Red Icons.\n\nSome apps missing their red icon? Tap the button, then paste the list to Claude.");
         t.setTextSize(18);
-        t.setTextColor(Color.parseColor("#F1EEFF"));
+        t.setTextColor(Color.parseColor("#FFFFFF"));
         t.setGravity(Gravity.CENTER);
         root.addView(t);
         Button copy = new Button(this);
@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
                 lines.add(r.loadLabel(pm) + " = " + r.activityInfo.packageName + "/" + r.activityInfo.name);
             }
             Collections.sort(lines, String.CASE_INSENSITIVE_ORDER);
-            StringBuilder sb = new StringBuilder("Space Icons app list:\n");
+            StringBuilder sb = new StringBuilder("Red Icons app list:\n");
             for (String l : lines) sb.append(l).append('\n');
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(ClipData.newPlainText("apps", sb.toString()));

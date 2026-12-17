@@ -1,157 +1,157 @@
-g_chart_dusk	365Scores
-g_car_night	AAEnabler
-g_wifi_night	alwatani
-g_bag_lilac	Amazon Shopping
-g_download_deep	APKMirror Installer (beta)
-g_wifi_gold	Asiacell
-g_shield_dusk	AynIQ عين العراق
-g_car_night	Baly
-g_bag_lilac	Best Buy
-g_download_deep	BitTorrent
-g_pill_lilac	BNF
-g_bed_lilac	Booking.com
-g_brave_gold	Brave
-g_dollar_lilac	BudgetIt
-g_calculator_deep	Calculator
-g_calculator_deep	Calculator
-g_calendar_night	Calendar
-g_camera_lilac	Camera
-g_palette_dusk	Canva
-g_car_deep	Car Player
-g_chatgpt_dusk	ChatGPT
-g_chrome_dusk	Chrome
-g_tv_gold	CinemaHome
-g_claude_gold	Claude
-g_clock_dusk	Clock
-g_phone_gold	Clone Phone
-g_chat_dusk	Community
-g_compass_lilac	Compass
-g_person_night	Contacts
-g_cpu_night	CPU-Z
-g_chat_night	DeepSeek
-g_bag_deep	Defacto
-g_discord_deep	Discord
-g_doc_gold	Docs
-g_doc_deep	Documents
-g_download_lilac	Downloader
-g_folder_deep	Drive
-g_bag_gold	Elryan
-g_cctv_deep	EZVIZ
-g_box_gold	F-Droid
-g_facebook_deep	Facebook
-g_folder_night	Files
-g_pin_gold	Find Hub
-g_dots_night	Fitbit
-g_plane_night	Flightradar24
-g_bolt_lilac	Fluxer
-g_gamepad_lilac	G2A
-g_gamepad_night	Game Assistant
-g_sparkle_deep	Gemini
-g_mail_gold	Gmail
-g_google_dusk	Google
-g_google_dusk	Google One
-g_tv_lilac	Google TV
-g_shield_gold	gudea
-g_car_night	Headswap
-g_home_deep	Home
-g_instagram_lilac	Instagram
-g_globe_night	Internet
-g_tv_gold	IPTV Smarters Pro
-g_tv_gold	IPVIO Stream
-g_remote_lilac	IR Remote
-g_video_dusk	Iraqi Cinema
-g_bag_dusk	Jum3a
-g_lens_gold	Lens
-g_image_gold	Lightroom
-g_linkedin_deep	LinkedIn
-g_pin_deep	Maps
-g_pill_night	Medscape
-g_video_night	Meet
-g_bag_night	Mercato
-g_card_lilac	Mercato Smart Agent
-g_doc_night	Merge PDFs
-g_chat_night	Messages
-g_messenger_night	Messenger
-g_tool_lilac	MicroG RE
-g_sheet_deep	Microsoft Excel
-g_keyboard_dusk	Microsoft SwiftKey Keyboard
-g_sparkle_deep	Mind Pilot
-g_sparkle_gold	Mind Space
-g_bag_deep	Miswag
-g_tool_dusk	Morphe
-g_tool_night	Morphe Helper
-g_tv_deep	mtivi
-g_folder_dusk	My Files
-g_folder_dusk	My Files
-g_tv_lilac	Netflix
-g_note_lilac	Notes
-g_tv_dusk	Nuvio + IPTV
-g_tv_gold	Nyx Player
-g_bag_lilac	O3 Ozoon
-g_home_gold	Open Launcher
-g_bag_gold	Orderii
-g_sparkle_lilac	Orrin
-g_upload_gold	OS Updater
-g_scan_lilac	OSee
-g_tv_night	OTT Navigator
-g_phone_lilac	Phone
-g_shield_dusk	Phone Manager
-g_photos_night	Photos
-g_photos_night	Photos
-g_playstore_deep	Play Store
-g_dollar_night	Pocket Sense
-g_slides_deep	PowerPoint
-g_shield_night	Proton VPN
-g_gamepad_lilac	PS App
-g_plane_dusk	Qatar Airways
-g_box_gold	RAR
-g_mic_deep	Recorder
-g_reddit_dusk	Reddit
-g_shield_dusk	Safety
-g_moon_lilac	Salatuk
-g_heart_gold	Samsung Health
-g_folder_lilac	Send Files To TV
-g_settings_lilac	Settings
-g_sheet_lilac	Sheets
-g_home_deep	SmartHome
-g_gauge_night	Speedtest
-g_steam_night	Steam
-g_tv_night	StreamVault
-g_sparkle_gold	Sunset Icons
-g_card_dusk	SuperQi
-g_food_gold	talabat
-g_home_dusk	TCL Home
-g_gamepad_gold	Teami Pro
-g_telegram_deep	Telegram
-g_cloud_night	The Weather Channel
-g_palette_dusk	Theme Store
-g_tv_night	TiviMate
-g_tv_dusk	TOD
-g_home_night	TOSOT+
-g_food_dusk	Toters
-g_chart_lilac	TradingView
-g_translate_deep	Translate
-g_translate_deep	Translate
-g_tv_lilac	TREX PRO
-g_phone_deep	Truecaller
-g_twitch_lilac	Twitch
-g_phone_lilac	Viber
-g_video_lilac	Videos
-g_cone_night	VLC
-g_card_deep	Wallet
-g_food_dusk	Wasil
-g_waze_gold	Waze
-g_cloud_deep	Weather
-g_whatsapp_night	WhatsApp
-g_gamepad_lilac	Where Winds Meet
-g_doc_gold	Word
-g_x_lilac	X
-g_home_gold	Xiaomi Home
-g_car_gold	Xtream Player
-g_youtube_dusk	YouTube
-g_music_deep	YT Music
-g_music_deep	YT Music
-g_video_lilac	YT Studio
-g_wifi_deep	Zain Iraq
-g_card_deep	ZainCash
-g_moon_gold	Zen Space
+g_chart_dred	365Scores
+g_car_dred	AAEnabler
+g_wifi_dred	alwatani
+g_bag_dred	Amazon Shopping
+g_download_dred	APKMirror Installer (beta)
+g_wifi_dred	Asiacell
+g_shield_dred	AynIQ عين العراق
+g_car_dred	Baly
+g_bag_dred	Best Buy
+g_download_dred	BitTorrent
+g_pill_dred	BNF
+g_bed_dred	Booking.com
+g_brave_dred	Brave
+g_dollar_dred	BudgetIt
+g_calculator_dred	Calculator
+g_calculator_dred	Calculator
+g_calendar_dred	Calendar
+g_camera_dred	Camera
+g_palette_dred	Canva
+g_car_dred	Car Player
+g_chatgpt_dred	ChatGPT
+g_chrome_dred	Chrome
+g_tv_dred	CinemaHome
+g_claude_dred	Claude
+g_clock_dred	Clock
+g_phone_dred	Clone Phone
+g_chat_dred	Community
+g_compass_dred	Compass
+g_person_dred	Contacts
+g_cpu_dred	CPU-Z
+g_chat_dred	DeepSeek
+g_bag_dred	Defacto
+g_discord_dred	Discord
+g_doc_dred	Docs
+g_doc_dred	Documents
+g_download_dred	Downloader
+g_folder_dred	Drive
+g_bag_dred	Elryan
+g_cctv_dred	EZVIZ
+g_box_dred	F-Droid
+g_facebook_dred	Facebook
+g_folder_dred	Files
+g_pin_dred	Find Hub
+g_dots_dred	Fitbit
+g_plane_dred	Flightradar24
+g_bolt_dred	Fluxer
+g_gamepad_dred	G2A
+g_gamepad_dred	Game Assistant
+g_sparkle_dred	Gemini
+g_mail_dred	Gmail
+g_google_dred	Google
+g_google_dred	Google One
+g_tv_dred	Google TV
+g_shield_dred	gudea
+g_car_dred	Headswap
+g_home_dred	Home
+g_instagram_dred	Instagram
+g_globe_dred	Internet
+g_tv_dred	IPTV Smarters Pro
+g_tv_dred	IPVIO Stream
+g_remote_dred	IR Remote
+g_video_dred	Iraqi Cinema
+g_bag_dred	Jum3a
+g_lens_dred	Lens
+g_image_dred	Lightroom
+g_linkedin_dred	LinkedIn
+g_pin_dred	Maps
+g_pill_dred	Medscape
+g_video_dred	Meet
+g_bag_dred	Mercato
+g_card_dred	Mercato Smart Agent
+g_doc_dred	Merge PDFs
+g_chat_dred	Messages
+g_messenger_dred	Messenger
+g_tool_dred	MicroG RE
+g_sheet_dred	Microsoft Excel
+g_keyboard_dred	Microsoft SwiftKey Keyboard
+g_sparkle_dred	Mind Pilot
+g_sparkle_dred	Mind Space
+g_bag_dred	Miswag
+g_tool_dred	Morphe
+g_tool_dred	Morphe Helper
+g_tv_dred	mtivi
+g_folder_dred	My Files
+g_folder_dred	My Files
+g_tv_dred	Netflix
+g_note_dred	Notes
+g_tv_dred	Nuvio + IPTV
+g_tv_dred	Nyx Player
+g_bag_dred	O3 Ozoon
+g_home_dred	Open Launcher
+g_bag_dred	Orderii
+g_sparkle_dred	Orrin
+g_upload_dred	OS Updater
+g_scan_dred	OSee
+g_tv_dred	OTT Navigator
+g_phone_dred	Phone
+g_shield_dred	Phone Manager
+g_photos_dred	Photos
+g_photos_dred	Photos
+g_playstore_dred	Play Store
+g_dollar_dred	Pocket Sense
+g_slides_dred	PowerPoint
+g_shield_dred	Proton VPN
+g_gamepad_dred	PS App
+g_plane_dred	Qatar Airways
+g_box_dred	RAR
+g_mic_dred	Recorder
+g_reddit_dred	Reddit
+g_shield_dred	Safety
+g_moon_dred	Salatuk
+g_heart_dred	Samsung Health
+g_folder_dred	Send Files To TV
+g_settings_dred	Settings
+g_sheet_dred	Sheets
+g_home_dred	SmartHome
+g_gauge_dred	Speedtest
+g_steam_dred	Steam
+g_tv_dred	StreamVault
+g_sparkle_dred	Sunset Icons
+g_card_dred	SuperQi
+g_food_dred	talabat
+g_home_dred	TCL Home
+g_gamepad_dred	Teami Pro
+g_telegram_dred	Telegram
+g_cloud_dred	The Weather Channel
+g_palette_dred	Theme Store
+g_tv_dred	TiviMate
+g_tv_dred	TOD
+g_home_dred	TOSOT+
+g_food_dred	Toters
+g_chart_dred	TradingView
+g_translate_dred	Translate
+g_translate_dred	Translate
+g_tv_dred	TREX PRO
+g_phone_dred	Truecaller
+g_twitch_dred	Twitch
+g_phone_dred	Viber
+g_video_dred	Videos
+g_cone_dred	VLC
+g_card_dred	Wallet
+g_food_dred	Wasil
+g_waze_dred	Waze
+g_cloud_dred	Weather
+g_whatsapp_dred	WhatsApp
+g_gamepad_dred	Where Winds Meet
+g_doc_dred	Word
+g_x_dred	X
+g_home_dred	Xiaomi Home
+g_car_dred	Xtream Player
+g_youtube_dred	YouTube
+g_music_dred	YT Music
+g_music_dred	YT Music
+g_video_dred	YT Studio
+g_wifi_dred	Zain Iraq
+g_card_dred	ZainCash
+g_moon_dred	Zen Space
