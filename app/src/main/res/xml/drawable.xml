@@ -28,4 +28,12 @@
   <item drawable="files" />
   <item drawable="calculator" />
   <item drawable="gallery" />
+  <item drawable="gemini" />
+  <item drawable="x" />
+  <item drawable="discord" />
+  <item drawable="messenger" />
+  <item drawable="waze" />
+  <item drawable="ytmusic" />
+  <item drawable="reddit" />
+  <item drawable="weather" />
 </resources>

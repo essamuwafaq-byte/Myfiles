@@ -30,8 +30,16 @@ G = {
 "files":"M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
 "calculator":"M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 15.5h.01M12 15.5h.01M15 15.5h.01M9 19h.01M12 19h.01",
 "gallery":"M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01",
+"gemini":"M12 3c.8 4.8 4.2 8.2 9 9-4.8.8-8.2 4.2-9 9-.8-4.8-4.2-8.2-9-9 4.8-.8 8.2-4.2 9-9z",
+"x":"M5 4l14 16M19 4L5 20",
+"discord":"M7 7c3-1.3 7-1.3 10 0l2 9c-1.5 1.3-3 2-4.5 2.3L13.5 16h-3l-1 2.3C8 18 6.5 17.3 5 16zM9.5 12h.01M14.5 12h.01",
+"messenger":"M12 3a9 8.5 0 0 0-4.5 15.8V21l2.6-1.5A9 8.5 0 1 0 12 3zM7.5 13.5l3-3.2 2.2 2 3.8-2.8-3 3.3-2.2-2z",
+"waze":"M5 15a7 7 0 1 1 14-2c0 3-2.5 5-5.5 5h-4M9 10.5h.01M14 10.5h.01M9.5 13.5c1.5 1 3.5 1 5 0M7 20a1.5 1.5 0 1 0 0-.1M15 20a1.5 1.5 0 1 0 0-.1",
+"ytmusic":"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 10l3 2-3 2z",
+"reddit":"M12 9c-4 0-7 2-7 5s3 5 7 5 7-2 7-5-3-5-7-5zM12 9l1-5 4 1M17.5 5a1 1 0 1 0 0 .1M9.5 13h.01M14.5 13h.01M9.5 16c1.5.8 3.5.8 5 0",
+"weather":"M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 9a4.5 4.5 0 0 1 0 9z",
 }
-COL = {"youtube":"coral","instagram":"amber","facebook":"yellow","whatsapp":"rasp","chatgpt":"pink","photos":"peach","gmail":"wine","maps":"orange","chrome":"yellow","brave":"orange","phone":"amber","messages":"pink","camera":"coral","settings":"wine","claude":"rasp","playstore":"peach","calendar":"coral","spotify":"rasp","google":"amber","playstation":"wine","telegram":"orange","contacts":"yellow","clock":"peach","files":"amber","calculator":"pink","gallery":"yellow"}
+COL = {"youtube":"coral","instagram":"amber","facebook":"yellow","whatsapp":"rasp","chatgpt":"pink","photos":"peach","gmail":"wine","maps":"orange","chrome":"yellow","brave":"orange","phone":"amber","messages":"pink","camera":"coral","settings":"wine","claude":"rasp","playstore":"peach","calendar":"coral","spotify":"rasp","google":"amber","playstation":"wine","telegram":"orange","contacts":"yellow","clock":"peach","files":"amber","calculator":"pink","gallery":"yellow","gemini":"peach","x":"amber","discord":"pink","messenger":"orange","waze":"yellow","ytmusic":"coral","reddit":"orange","weather":"amber"}
 def svg(bg, ink, path):
     s = 512/24*0.52; off = 256 - 12*s
     p = f'<path d="{path}" fill="none" stroke="{ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' if path else ""
@@ -82,10 +90,33 @@ M = [
 ("calculator","com.coloros.calculator/com.android.calculator2.Calculator"),
 ("gallery","com.coloros.gallery3d/com.oplus.gallery.framework.app.GalleryActivity"),
 ("gallery","com.oneplus.gallery/com.oneplus.gallery.OPGalleryActivity"),
+("youtube","com.google.android.youtube/com.google.android.apps.youtube.app.watchwhile.WatchWhileActivity"),
+("youtube","com.google.android.youtube/com.google.android.apps.youtube.app.watchwhile.MainActivity"),
+("youtube","com.google.android.youtube/com.google.android.youtube.HomeActivity"),
+("phone","com.android.contacts/com.android.dialer.DialtactsActivity"),
+("phone","com.android.contacts/com.oplus.dialer.OplusDialtactsActivity"),
+("phone","com.android.dialer/com.android.dialer.main.impl.MainActivity"),
+("phone","com.android.dialer/com.android.dialer.DialtactsActivity"),
+("phone","com.google.android.dialer/com.android.dialer.main.impl.MainActivity"),
+("gemini","com.google.android.apps.bard/com.google.android.apps.bard.shellapp.BardEntryPointActivity"),
+("x","com.twitter.android/com.twitter.android.StartActivity"),
+("discord","com.discord/com.discord.main.MainActivity"),
+("discord","com.discord/com.discord.app.AppActivity$Main"),
+("messenger","com.facebook.orca/com.facebook.orca.auth.StartScreenActivity"),
+("waze","com.waze/com.waze.FreeMapAppActivity"),
+("ytmusic","com.google.android.apps.youtube.music/com.google.android.apps.youtube.music.activities.MusicActivity"),
+("reddit","com.reddit.frontpage/launcher.default"),
+("clock","com.coloros.alarmclock/com.coloros.alarmclock.AlarmClock"),
+("clock","com.oneplus.deskclock/com.oneplus.deskclock.DeskClock"),
+("calculator","com.oneplus.calculator/com.oneplus.calculator.Calculator"),
+("calculator","com.coloros.calculator/com.coloros.calculator.Calculator"),
+("weather","com.coloros.weather2/com.oplus.weather.main.view.WeatherMainActivity"),
+("weather","com.oneplus.weather/com.oneplus.weather.app.MainActivity"),
+("weather","com.coloros.weather2/com.coloros.weather.main.view.WeatherMainActivity"),
 ]
 xml = ['<?xml version="1.0" encoding="utf-8"?>', '<resources>',
  '  <iconback img1="iconback1" img2="iconback2" img3="iconback3" img4="iconback4" img5="iconback5" img6="iconback6" img7="iconback7" img8="iconback8" />',
- '  <iconmask img1="iconmask" />', '  <scale factor="0.62" />']
+ '  <scale factor="0.72" />']
 for d, c in M:
     xml.append(f'  <item component="ComponentInfo{{{c}}}" drawable="{d}" />')
 xml.append('</resources>')
