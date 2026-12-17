@@ -1,9 +1,9 @@
-# Builds the Red Icons pack (formerly Space / Ocean / Sunset Icons) from tools/apps.txt (the list copied by the app's "Copy my app list" button).
+# Builds the Glass Icons pack (formerly Red / Space / Ocean / Sunset Icons) from tools/apps.txt (the list copied by the app's "Copy my app list" button).
 import cairosvg, os, re, sys, hashlib
 R = sys.argv[1]
 res = os.path.join(R, "app/src/main/res")
 os.makedirs(res + "/drawable-nodpi", exist_ok=True); os.makedirs(res + "/xml", exist_ok=True); os.makedirs(R + "/app/src/main/assets", exist_ok=True)
-C = {"dred":("#781018","#FFFFFF")}
+C = {"glass":("#000000","#FFFFFF")}
 ORDER = list(C)
 G = {
 "youtube":"M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9l5 3-5 3z",
@@ -106,7 +106,7 @@ RULES = [
 ("tcl home","home"),("tosot","home"),("ezviz","cctv"),("ir remote","remote"),("alwatani","wifi"),("zain iraq","wifi"),("asiacell","wifi"),
 ("swiftkey","keyboard"),("rar","box"),("bittorrent","download"),("downloader","download"),("apkmirror","download"),("f-droid","box"),
 ("morphe","tool"),("microg","tool"),("os updater","upload"),("cpu-z","cpu"),("clone phone","swap"),("community","chat"),
-("zen space","moon"),("merge pdf","doc"),("open launcher","home"),("sunset icons","sparkle"),("ocean icons","sparkle"),("space icons","sparkle"),("red icons","sparkle"),("365scores","chart"),("teami","gamepad"),
+("zen space","moon"),("merge pdf","doc"),("open launcher","home"),("sunset icons","sparkle"),("ocean icons","sparkle"),("space icons","sparkle"),("red icons","sparkle"),("glass icons","sparkle"),("365scores","chart"),("teami","gamepad"),
 ("gudea","shield"),("aynIQ".lower(),"shield"),("fluxer","bolt"),("orrin","sparkle"),
 ]
 def glyph_for(label):
@@ -121,10 +121,10 @@ def color_for(label):
     return ORDER[int(hashlib.md5(label.encode()).hexdigest(), 16) % len(ORDER)]
 def svg_glyph(bg, ink, path):
     s = 512/24*0.52; off = 256 - 12*s
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><circle cx="256" cy="256" r="248" fill="{bg}" stroke="#9A1A26" stroke-width="6"/><g transform="translate({off},{off}) scale({s})"><path d="{path}" fill="none" stroke="{ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><circle cx="256" cy="256" r="250" fill="{bg}" fill-opacity="0.35" stroke="#FFFFFF" stroke-width="4"/><g transform="translate({off},{off}) scale({s})"><path d="{path}" fill="none" stroke="{ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'
 def svg_letter(bg, ink, txt):
     size = 250 if len(txt) == 1 else 200
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><circle cx="256" cy="256" r="248" fill="{bg}" stroke="#9A1A26" stroke-width="6"/><text x="256" y="256" dy="0.35em" text-anchor="middle" font-family="Inter" font-weight="700" font-size="{size}" fill="{ink}">{txt}</text></svg>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><circle cx="256" cy="256" r="250" fill="{bg}" fill-opacity="0.35" stroke="#FFFFFF" stroke-width="4"/><text x="256" y="256" dy="0.35em" text-anchor="middle" font-family="Inter" font-weight="700" font-size="{size}" fill="{ink}">{txt}</text></svg>'
 apps = []
 for line in open(os.path.join(R, "tools/apps.txt"), encoding="utf-8"):
     if " = " not in line: continue
