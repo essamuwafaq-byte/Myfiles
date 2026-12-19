@@ -140,6 +140,8 @@ class CarLifeSession(
     @Volatile private var stubCropped = false      // заглушка в кадре AA, её SPS режется как у AA (h529)
     @Volatile private var csdPending = true
     @Volatile private var paused = false
+    /** HSAE Levin: сами придержали видео на заднем ходу (ГУ PAUSE не шлёт). */
+    @Volatile private var reverseHold = false
 
     // Mobis CCNC (h242)
     private var mobisApplied = false                    // нить чтения: реакции флага уже включены
@@ -588,6 +590,7 @@ class CarLifeSession(
             Msg.LAUNCH_MODE_PHONE -> bridge.onCarlifeLaunchPhone()
             Msg.HU_GEAR_INFO -> {
                 val gear = PbReader.parse(m.body)?.let { PbReader.int(it, 1) }
+                levinReverse(gear)
                 if (bridge.onHuGear(gear)) {
                     for (d in AaBridgeCore.GEAR_IDR_DELAYS_MS) sched.schedule({
                         source?.requestKeyFrame()
@@ -760,6 +763,7 @@ class CarLifeSession(
     /** START: гейт AA сбрасывается, заглушка (если активна) стартует с SPS+PPS+IDR. */
     @Synchronized private fun onVideoStart() {
         paused = false
+        reverseHold = false
         desktopVideoDelivery.start(SystemClock.elapsedRealtime())
         if (pendingW <= 0) {
             resolveDesktopGeometry()
@@ -825,6 +829,37 @@ class CarLifeSession(
                 s.stop()
             }
         }
+    }
+
+    /**
+     * Essa 15.12 и 19.12 (GAC Toyota Levin HSAE 20452114): после заднего хода ГУ через 9-14 с закрывает CarLife
+     * и не возвращается до перезапуска машины. Гипотеза: ГУ давится видео, пока на экране камера. На R кадры не шлём
+     * (как на PAUSE: heartbeat держит канал), после выхода из R через [AaBridgeCore.LEVIN_REVERSE_RESUME_MS] - ключевой кадр.
+     */
+    private fun levinReverse(gear: Int?) {
+        if (!bridge.huHsaeLevin20452114 || gear == null) return
+        if (gear == AaBridgeCore.GEAR_REVERSE) {
+            if (reverseHold || paused) return
+            reverseHold = true
+            paused = true
+            lastVideoTx = 0L
+            pauseHeartbeat()
+            AppLog.i("видео: задний ход (Levin), кадры не шлю до выхода из R")
+            WLog.ev(WLog.HS, "reverse-hold", "gear" to gear)
+            return
+        }
+        if (!reverseHold) return
+        AppLog.i("видео: вышли из R (передача $gear), через ${AaBridgeCore.LEVIN_REVERSE_RESUME_MS} мс шлю ключевой кадр")
+        sched.schedule({
+            if (!reverseHold || closed.get()) return@schedule
+            reverseHold = false
+            paused = false
+            WLog.ev(WLog.HS, "reverse-resume", "gear" to gear)
+            for (d in AaBridgeCore.GEAR_IDR_DELAYS_MS) sched.schedule({
+                source?.requestKeyFrame()
+                bridge.onCarlifeKeyFrameRequest()
+            }, d, TimeUnit.MILLISECONDS)
+        }, AaBridgeCore.LEVIN_REVERSE_RESUME_MS, TimeUnit.MILLISECONDS)
     }
 
     override fun sendVideo(payload: ByteArray): Boolean {

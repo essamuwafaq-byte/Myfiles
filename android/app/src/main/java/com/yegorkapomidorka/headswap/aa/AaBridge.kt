@@ -371,6 +371,7 @@ class AaBridgeCore(
         private set
     @Volatile var huVw20082138 = false         // VW ID (channel 20082138 кроме "VW BT 1420"; ID.6 Crozz: 20082128 + "VW BT 9491"; пресет ID. UNYX): IDR > ~600 КиБ рвёт USB EIO
         private set
+    @Volatile var huHsaeLevin20452114 = false  // GAC Toyota Levin HSAE (channel 20452114, Essa): после R роняет CarLife
     @Volatile var huKia20032131 = false        // Kia Seltos sm6150 (channel 20032131, h672): кнопка трубки на руле = LAUNCH_MODE_PHONE
         private set
     private var lastLaunchPhoneMs = NEVER       // h672: ГУ шлёт LAUNCH_MODE_PHONE парой за ~200 мс на одно нажатие
@@ -757,6 +758,7 @@ class AaBridgeCore(
         huVwBt1420 = false                     // HU_INFO придёт заново в этой сессии
         huVw20082138 = false                   // HU_INFO / STATISTIC_INFO придут заново в этой сессии
         huKia20032131 = false                  // STATISTIC_INFO придёт заново в этой сессии
+        huHsaeLevin20452114 = false
         lastLaunchPhoneMs = NEVER
         huGear = -1
         vwIdName = null
@@ -1194,6 +1196,10 @@ class AaBridgeCore(
         if (channel == HONDA_20832125_CHANNEL) huHondaVezel = true
         if (channel in TOYOTA_DESAY_CHANNELS) huToyotaDesay = true
         if (channel == HONDA_20772104_CHANNEL) huHonda20772104 = true
+        if (channel == HSAE_LEVIN_20452114_CHANNEL && !huHsaeLevin20452114) {
+            huHsaeLevin20452114 = true
+            log("BRIDGE ГУ HSAE Levin 20452114: на заднем ходу видео не шлю, после R - свежий ключевой кадр", true)
+        }
         if (channel == KIA_20032131_CHANNEL && !huKia20032131) {
             huKia20032131 = true
             log("BRIDGE ГУ Kia 20032131: LAUNCH_MODE_PHONE (кнопка трубки на руле) -> AA KEYCODE_CALL", true)
@@ -3644,6 +3650,10 @@ class AaBridgeCore(
         const val HARD_KEY_PHONE_CALL = 0x02
         const val LAUNCH_PHONE_DEBOUNCE_MS = 1000L
         const val GEAR_REVERSE = 5
+        /** GAC Toyota Levin HSAE (Essa 15.12, 19.12): через 9-14 с после выхода из R ГУ закрывает CarLife и не возвращается. */
+        const val HSAE_LEVIN_20452114_CHANNEL = "20452114"
+        /** Пауза после выхода из R перед первым кадром: камера уходит с экрана. */
+        const val LEVIN_REVERSE_RESUME_MS = 1000L
         /** h672: после выхода из R ключевой кадр сразу и повторно - когда ГУ поднимет CarLife, неизвестно. */
         val GEAR_IDR_DELAYS_MS = longArrayOf(0, 500, 1200)
 
