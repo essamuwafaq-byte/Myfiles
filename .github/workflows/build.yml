@@ -3,6 +3,8 @@ on:
   push:
     branches: [ essa/car-player ]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -37,3 +39,10 @@ jobs:
         with:
           name: car-player
           path: dist/car-player.apk
+      - name: Publish APK as a direct download (release car-player-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete car-player-latest --yes --cleanup-tag -R "${{ github.repository }}" || true
+          gh release create car-player-latest dist/car-player.apk -R "${{ github.repository }}" --prerelease \
+            --title "Car Player (latest)" --notes "Built from ${{ github.sha }} on ${{ github.ref_name }}" --target "${{ github.sha }}"
