@@ -326,8 +326,8 @@ public class NavBarMediator extends PrefNavBarMediator
 		AddonManager amgr = FermataApplication.get().getAddonManager();
 		Set<String> names = newLinkedHashSet(BuildConfig.ADDONS.length + 4);
 		String[] pref = getPreferenceStore(nb).getStringArrayPref(getPref(nb));
-		names.add("home");
 		names.add("cpmenu");
+		names.add("home");
 		CollectionUtils.addAll(names, pref);
 		names.add("folders");
 		names.add("favorites");

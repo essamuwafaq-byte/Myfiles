@@ -345,9 +345,9 @@ public class MainActivityDelegate extends ActivityDelegate
 			}
 		}
 
-		// Car Player: always start on the big-tile Home screen
-		setActiveNavItemId(R.id.home_fragment);
-		showFragment(R.id.home_fragment);
+		// Car Player: always start on the main menu (Watch / Library / Setup)
+		setActiveNavItemId(R.id.cp_menu_fragment);
+		showFragment(R.id.cp_menu_fragment);
 		checkUpdates();
 	}
 
@@ -687,7 +687,7 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	public void backToNavFragment() {
 		int id = getActiveNavItemId();
-		showFragment((id == ID_NULL) ? R.id.home_fragment : id);
+		showFragment((id == ID_NULL) ? R.id.cp_menu_fragment : id);
 	}
 
 	@Override
