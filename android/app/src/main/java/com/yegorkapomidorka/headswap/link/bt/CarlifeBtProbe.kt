@@ -369,6 +369,24 @@ class CarlifeBtProbe(
         CarLifeState.btProbe = "Bluetooth сброшен, жду переподключения ГУ"
         p2p.stop("сброс BT")
         try { s.close() } catch (_: IOException) {}
+        relistenIfSilent(accepts, 0)
+    }
+
+    /**
+     * Essa 19.12 и 21.12: после сброса RFCOMM ГУ показывает «CarLife connection is ready», но к телефону не идёт,
+     * пока не перезапустить машину (21.12 в 09:24 та же ГУ вернулась через 1 с). Нет нового RFCOMM за
+     * [P2pPolicy.RELISTEN_AFTER_DROP_MS] - заново поднимаем слушатели (новые записи SDP), до [P2pPolicy.RELISTEN_TRIES] раз.
+     */
+    private fun relistenIfSilent(acceptsAtDrop: Int, n: Int) {
+        if (n >= P2pPolicy.RELISTEN_TRIES) return
+        main.postDelayed({
+            if (running && accepts == acceptsAtDrop && active == null) {
+                WLog.ev(WLog.BT, "relisten", "n" to n + 1)
+                AppLog.i("BT carlife: после сброса ГУ молчит ${P2pPolicy.RELISTEN_AFTER_DROP_MS / 1000} с, поднимаю слушатели заново (${n + 1})")
+                restart("ГУ молчит после сброса")
+                relistenIfSilent(accepts, n + 1)
+            }
+        }, P2pPolicy.RELISTEN_AFTER_DROP_MS)
     }
 
     /** MD_WIFI_IP после IP_REQUEST и входа в группу; на повторный запрос того же адреса отвечаем снова. */
