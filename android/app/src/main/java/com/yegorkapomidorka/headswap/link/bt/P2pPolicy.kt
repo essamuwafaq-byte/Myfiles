@@ -46,6 +46,10 @@ object P2pPolicy {
      */
     const val REJOIN_DROP_BT_FAST = 2
 
+    /** После сброса RFCOMM ГУ не вернулась: через столько мс поднимаем слушатели заново (Essa 21.12). */
+    const val RELISTEN_AFTER_DROP_MS = 15_000L
+    const val RELISTEN_TRIES = 4
+
     const val REJOIN_ATTEMPTS = 60
     const val REJOIN_DROP_BT_AFTER = 4
 }
