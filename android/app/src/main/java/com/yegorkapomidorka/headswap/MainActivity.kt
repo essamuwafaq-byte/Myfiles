@@ -146,6 +146,7 @@ class MainActivity : Activity() {
         applyHideFromRecents()
         PhoneActivation.maybeAutoReactivate(this)
         CarAutoStart.onOpen(this)
+        com.yegorkapomidorka.headswap.essa.NotifAccess.maybeAsk(this)
     }
 
     /** Карточка главного экрана в «Недавних» по настройке (issue #285); задача лаунчера на ГУ исключена манифестом. */
