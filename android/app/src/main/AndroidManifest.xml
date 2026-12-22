@@ -38,9 +38,7 @@
     <uses-permission
         android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- Essa: карта на лаунчере в машине - место нужно, пока Headswap в фоне -->
-    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="32" />
     <!-- Android 12: запрос одной FINE без COARSE система молча отклоняет; на 13+ COARSE - центр голосового поиска навигатора (VoiceSearch) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- привязка машины через CompanionDeviceManager: исключения на запуск foreground-сервиса и работу в фоне; обычные разрешения -->

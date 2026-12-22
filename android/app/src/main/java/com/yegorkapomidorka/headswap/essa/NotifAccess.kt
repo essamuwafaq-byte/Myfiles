@@ -27,6 +27,8 @@ object NotifAccess {
         false
     }
 
+    /** Essa попросил без карты (22.12): лаунчер - только музыка и часы. */
+    private const val MAP_ENABLED = false
     private var askedFine = false
     private var askedBackground = false
 
@@ -50,6 +52,7 @@ object NotifAccess {
 
     /** Карта на лаунчере: точное место и «Разрешить всегда» (в фоне без него Android место не даёт). По шагу за раз. */
     private fun maybeAskLocation(a: Activity) {
+        if (!MAP_ENABLED) return
         val p = EssaLauncher.prefs(a)
         if (!p.getBoolean(EssaLauncher.KEY_ENABLED, true)) return
         if (p.getString(EssaLauncher.KEY_RIGHT, "map") != "map") return

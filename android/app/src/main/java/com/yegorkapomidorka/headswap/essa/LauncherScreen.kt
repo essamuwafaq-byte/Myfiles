@@ -266,7 +266,7 @@ class LauncherScreen(
         rightPanel.addView(navPanel, FrameLayout.LayoutParams(-1, -1))
         mapCard = buildMapCard()
         rightPanel.addView(mapCard, FrameLayout.LayoutParams(-1, -1))
-        row.addView(rightPanel, LinearLayout.LayoutParams(dp(320), -1))
+        row.addView(rightPanel, LinearLayout.LayoutParams(dp(CLOCK_W), -1))
         clockBar.visibility = View.GONE
         return row
     }
@@ -361,11 +361,12 @@ class LauncherScreen(
             setPadding(dp(20), dp(32), dp(20), dp(20))
         }
         clockFace = FrameLayout(context)
-        col.addView(clockFace, LinearLayout.LayoutParams(-1, dp(200)))
-        date = label("", 19f, MUTED_HI).apply { gravity = Gravity.CENTER }
+        col.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
+        col.addView(clockFace, LinearLayout.LayoutParams(-1, dp(330)))
+        date = label("", 26f, MUTED_HI).apply { gravity = Gravity.CENTER }
         col.addView(date, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         col.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
-        if (actions.wazeInstalled) {
+        if (false) {
             col.addView(label("GO WITH WAZE", 13f, MUTED).apply { letterSpacing = 0.15f },
                 LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8); leftMargin = dp(4) })
             col.addView(tripButton(IconView.HOME, "Home") { actions.openWaze(WAZE_HOME, "Waze: домой") },
@@ -409,14 +410,14 @@ class LauncherScreen(
     private fun buildClockFace() {
         clockFace.removeAllViews()
         when (prefs.getString(EssaLauncher.KEY_CLOCK_STYLE, CLOCK_DIGITAL)) {
-            CLOCK_ANALOG -> clockFace.addView(AnalogClock(context), FrameLayout.LayoutParams(dp(190), dp(190), Gravity.CENTER))
-            CLOCK_MINIMAL -> clockFace.addView(label("", 74f, TEXT, "sans-serif-thin").apply {
+            CLOCK_ANALOG -> clockFace.addView(AnalogClock(context), FrameLayout.LayoutParams(dp(320), dp(320), Gravity.CENTER))
+            CLOCK_MINIMAL -> clockFace.addView(label("", 136f, TEXT, "sans-serif-thin").apply {
                 maxLines = 2
                 gravity = Gravity.CENTER
                 setLineSpacing(0f, 0.85f)
                 tag = CLOCK_MINIMAL
             }, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
-            else -> clockFace.addView(label("", 92f, TEXT, "sans-serif-thin").apply {
+            else -> clockFace.addView(label("", 150f, TEXT, "sans-serif-thin").apply {
                 gravity = Gravity.CENTER
                 letterSpacing = -0.03f
                 tag = CLOCK_DIGITAL
@@ -496,7 +497,7 @@ class LauncherScreen(
 
     /** Карта справа: включена в настройках и есть разрешение на место. Иначе часы (и карточка Waze без карты). */
     private fun applyRightMode() {
-        val want = prefs.getString(EssaLauncher.KEY_RIGHT, RIGHT_MAP) == RIGHT_MAP
+        val want = false   // Essa: без карты, только музыка и часы
         mapMode = want
         val bg = context.checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -562,8 +563,8 @@ class LauncherScreen(
     // --- навигация ---
 
     private fun refreshNav(force: Boolean = false) {
-        val nav = NavFeed.current
-        if (nav == null) navHidden = false
+        val nav: NavFeed.Nav? = null   // Essa: без карточки Waze
+        navHidden = false
         val navOn = nav != null && !navHidden
         if (nav != null) {
             val t = nav.title.ifEmpty { "Waze is navigating" }
@@ -601,7 +602,7 @@ class LauncherScreen(
     private fun applyNavSize() {
         val half = navShown && prefs.getString(EssaLauncher.KEY_NAV_SIZE, NAV_CARD) == NAV_HALF
         val w = when {
-            !navShown -> 320
+            !navShown -> CLOCK_W
             half -> 980
             else -> 640
         }
@@ -655,16 +656,6 @@ class LauncherScreen(
             prefs.edit().putBoolean(EssaLauncher.KEY_CLOCK24, v == "24").apply()
             lastMinute = -1
             onTick()
-        })
-        rows.addView(settingRow("Right side", listOf("Map" to RIGHT_MAP, "Clock" to RIGHT_CLOCK),
-            prefs.getString(EssaLauncher.KEY_RIGHT, RIGHT_MAP)) { v ->
-            prefs.edit().putString(EssaLauncher.KEY_RIGHT, v).apply()
-            applyRightMode()
-        })
-        rows.addView(settingRow("Map size", listOf("Card" to NAV_CARD, "Half screen" to NAV_HALF),
-            prefs.getString(EssaLauncher.KEY_NAV_SIZE, NAV_CARD)) { v ->
-            prefs.edit().putString(EssaLauncher.KEY_NAV_SIZE, v).apply()
-            applyNavSize()
         })
         val accentRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         accentRow.addView(label("Accent colour", 22f, TEXT), LinearLayout.LayoutParams(0, -2, 1f))
@@ -1314,6 +1305,8 @@ class LauncherScreen(
         const val NAV_HALF = "half"
         const val RIGHT_MAP = "map"
         const val RIGHT_CLOCK = "clock"
+        /** ширина карточки часов (dp макета 1920x720): часы крупно, плеер всё ещё главный */
+        const val CLOCK_W = 500
         const val WAZE_HOME = "https://waze.com/ul?favorite=home&navigate=yes"
         const val WAZE_WORK = "https://waze.com/ul?favorite=work&navigate=yes"
         val QUICK = listOf("My likes", "My supermix", "Discover mix", "Replay mix")
