@@ -1621,6 +1621,8 @@ class CarLifeSession(
         }
         lastVideoTx = SystemClock.elapsedRealtime()
         sendVideoData(withFixedSps(payload))
+        // Essa: картинка лаунчера - тоже картинка: иначе сторож чёрного экрана рвёт сессию через 10 с на лаунчере
+        if (launcherMode) markAaPicture(lastVideoTx)
     }
 
     override fun onError(msg: String, t: Throwable?) {

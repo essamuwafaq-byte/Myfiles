@@ -245,7 +245,8 @@ class LauncherScreen(
         cardView.addView(top)
 
         progress = ProgressLine(context)
-        cardView.addView(progress, LinearLayout.LayoutParams(-1, dp(22)).apply { topMargin = dp(34) })
+        progress.onSeek = { f -> seekTo(f) }
+        cardView.addView(progress, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(21); bottomMargin = dp(-13) })
         val times = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         timeAt = label("", 15f, MUTED)
         timeLeft = label("", 15f, MUTED).apply { gravity = Gravity.END }
@@ -468,12 +469,34 @@ class LauncherScreen(
             pos += ((SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
         }
         if (dur > 0) pos = pos.coerceIn(0, dur) else pos = pos.coerceAtLeast(0)
+        durationMs = dur
+        if (progress.dragging) return
         val sec = pos / 1000
         if (sec == shownSecond) return
         shownSecond = sec
         progress.fraction = if (dur > 0) pos.toFloat() / dur else 0f
         timeAt.text = fmt(pos)
         timeLeft.text = if (dur > 0) "-" + fmt(dur - pos) else ""
+    }
+
+    private var durationMs = 0L
+
+    /** Полоса трека: касание/перетаскивание - перемотка, если плеер умеет. */
+    private fun seekTo(f: Float) {
+        val c = controller ?: return
+        val dur = durationMs
+        if (dur <= 0 || c.playbackState?.actions?.and(PlaybackState.ACTION_SEEK_TO) == 0L) {
+            showToast("This player can't seek")
+            shownSecond = -1
+            updateProgress()
+            return
+        }
+        val pos = (dur * f.coerceIn(0f, 1f)).toLong()
+        c.transportControls.seekTo(pos)
+        timeAt.text = fmt(pos)
+        timeLeft.text = "-" + fmt(dur - pos)
+        shownSecond = -1
+        ui.postDelayed({ updateProgress() }, 500)
     }
 
     private val labels = HashMap<String, String>()
@@ -588,6 +611,32 @@ class LauncherScreen(
                 }
             }
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        var onSeek: ((Float) -> Unit)? = null
+        var dragging = false
+            private set
+
+        private fun at(x: Float): Float {
+            val r = dp(9).toFloat()
+            return ((x - r) / (width - 2 * r).coerceAtLeast(1f)).coerceIn(0f, 1f)
+        }
+
+        override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    dragging = true
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    fraction = at(e.x)
+                }
+                android.view.MotionEvent.ACTION_MOVE -> if (dragging) fraction = at(e.x)
+                android.view.MotionEvent.ACTION_UP -> if (dragging) {
+                    dragging = false
+                    fraction = at(e.x)
+                    onSeek?.invoke(fraction)
+                }
+                android.view.MotionEvent.ACTION_CANCEL -> dragging = false
+            }
+            return true
+        }
 
         override fun onDraw(canvas: Canvas) {
             val h = height / 2f
