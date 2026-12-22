@@ -34,12 +34,25 @@ class VideoSource(
      * дать тот же SPS: смену профиля без START Hyundai CN7 не переваривает, зелёный 7–17 с на старте (h1254).
      */
     private val matchDesktopSps: Boolean = false,
+    /**
+     * Essa: лаунчер. Энкодер не рисует сам: его Surface отдаётся [SurfaceSink] (приватный VirtualDisplay с экраном
+     * лаунчера). Кадры идут только при изменении картинки, энкодер повторяет последний раз в 100 мс.
+     */
+    private val surfaceSink: SurfaceSink? = null,
 ) {
+    /** Кто рисует в Surface энкодера вместо [renderLoop]. attach/detach с любой нити; detach обязан вернуться до release. */
+    interface SurfaceSink {
+        fun attach(surface: Surface, width: Int, height: Int, area: Rect?)
+        fun detach(surface: Surface)
+    }
+
     interface Listener {
         fun onConfig(csd: ByteArray)
         fun onFrame(data: ByteArray, key: Boolean)
         fun onError(msg: String, t: Throwable?)
     }
+
+    val isLauncher: Boolean get() = surfaceSink != null
 
     @Volatile var framesRendered = 0L
         private set
@@ -101,7 +114,16 @@ class VideoSource(
         codec = c
         running = true
         drainThread = Thread({ drainLoop(c) }, "video-enc-drain").also { it.start() }
-        renderThread = Thread({ renderLoop() }, "video-render").also { it.start() }
+        val sink = surfaceSink
+        if (sink != null) {
+            try {
+                sink.attach(s!!, width, height, area)
+            } catch (e: Exception) {
+                AppLog.e("лаунчер: экран не подключился к энкодеру", e)
+            }
+        } else {
+            renderThread = Thread({ renderLoop() }, "video-render").also { it.start() }
+        }
     }
 
     private fun configureFallback(c: MediaCodec) {
@@ -162,6 +184,10 @@ class VideoSource(
         f.setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
         f.setInteger(MediaFormat.KEY_FRAME_RATE, fps)
         f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
+        if (surfaceSink != null) {
+            f.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000L)
+            f.setFloat(KEY_MAX_FPS_TO_ENCODER, fps.toFloat())
+        }
         if (withExtras) {
             f.setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline)
             f.setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
@@ -194,6 +220,15 @@ class VideoSource(
     fun stop() {
         if (!running && codec == null) return
         running = false
+        val sink = surfaceSink
+        val s = surface
+        if (sink != null && s != null) {
+            try {
+                sink.detach(s)
+            } catch (e: Exception) {
+                AppLog.e("лаунчер: отключение экрана от энкодера", e)
+            }
+        }
         renderThread?.join(1000)
         drainThread?.join(1000)
         try {
@@ -269,6 +304,7 @@ class VideoSource(
 
     /** Текущий кадр заглушки в Bitmap: с него транскодер начинает зум-растворение в картинку AA. Любая нить. */
     fun snapshot(): Bitmap? {
+        if (surfaceSink != null) return null
         val msg = banner ?: return null
         val w = area?.width() ?: width
         val h = area?.height() ?: height
@@ -421,6 +457,8 @@ class VideoSource(
 
     companion object {
         const val MIME = "video/avc"
+        /** MediaFormat.KEY_MAX_FPS_TO_ENCODER (API 29): VirtualDisplay на 60 Гц не гонит энкодер выше частоты ГУ. */
+        private const val KEY_MAX_FPS_TO_ENCODER = "max-fps-to-encoder"
 
         private val BG = Color.rgb(0x0E, 0x14, 0x1A) // фон иконки
         private val AMBER = Color.rgb(0xF2, 0xB3, 0x3D)

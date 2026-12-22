@@ -199,6 +199,8 @@ class CarLifeSession(
     private val videoLock = Any()
     private val srcLock = Any()
     @Volatile private var bannerText: String? = null
+    /** Essa: на ГУ лаунчер (энкодер рисует его экран), а не заглушка с текстом и не AA. Снимает hidePlaceholder (AA-IDR) и leaveLauncher. */
+    @Volatile private var launcherMode = false
     @Volatile private var acceptEncoder = true
     @Volatile private var carlifeStarted = false
     // чёрный экран по воздуху (BlackScreenWatchdog): последний START и кадры AA, реально ушедшие в ГУ
@@ -784,47 +786,120 @@ class CarLifeSession(
         }
         CarLifeState.status = "видео: мост"
         bridge.onCarlifeStart()
-        if (bannerText != null) startOrUpdatePlaceholder()
+        if (bannerText != null || launcherMode) startOrUpdatePlaceholder()
+    }
+
+    /** Pioneer RM56E8B (h277), Mazda 20622111 (h359): и заглушка на USB не выше потолка ГУ (без setEncoderBitrate: тут держим srcLock). */
+    private fun stubBitrate(): Int = when {
+        bridge.huPioneerRm56 -> minOf(mode.bitrate, AaBridgeCore.PIONEER_RM56_CEILING_BPS)
+        bridge.huLgePivi21110001 -> minOf(mode.bitrate, AaBridgeCore.LGE_PIVI_21110001_CEILING_BPS)
+        bridge.huMazda20622111 -> minOf(mode.bitrate, AaBridgeCore.MAZDA_20622111_CEILING_BPS)
+        bridge.huBonAuto20362105 -> minOf(mode.bitrate, AaBridgeCore.BONAUTO_20362105_CEILING_BPS)
+        bridge.huHonda20772122 -> minOf(mode.bitrate, AaBridgeCore.HONDA_20772122_CEILING_BPS)
+        else -> mode.bitrate
+    }
+
+    /**
+     * Кадры одного энкодера (заглушки или лаунчера). Энкодеры сменяют друг друга без ожидания остановки старого:
+     * хвост старого (его последний кадр в drain) сюда ещё приходит, и без проверки лёг бы P-кадром посреди потока нового.
+     */
+    private inner class SourceGate : VideoSource.Listener {
+        @Volatile var src: VideoSource? = null
+        private val current: Boolean get() = src != null && source === src
+        override fun onConfig(csd: ByteArray) { if (current) this@CarLifeSession.onConfig(csd) }
+        override fun onFrame(data: ByteArray, key: Boolean) { if (current) this@CarLifeSession.onFrame(data, key) }
+        override fun onError(msg: String, t: Throwable?) { if (current) this@CarLifeSession.onError(msg, t) }
+    }
+
+    /** Остановить энкодер не на нашей нити: stop ждёт drain до секунды. */
+    private fun stopSourceAsync(old: VideoSource?) {
+        if (old != null) Thread({ old.stop() }, "cl-placeholder-stop").start()
+    }
+
+    /** Лаунчер почти статичен: CBR на полном битрейте AA только грел бы телефон и забивал канал. */
+    private fun launcherBitrate(): Int = minOf(stubBitrate(), LAUNCHER_MAX_BPS)
+
+    /** Essa: энкодер лаунчера в той же геометрии, что заглушка (SPS-кроп в кадре AA, если он есть). Под srcLock. */
+    private fun startLauncherSource() {
+        val cur = source
+        if (cur != null && cur.isLauncher) {
+            cur.requestKeyFrame()
+            return
+        }
+        source = null
+        stopSourceAsync(cur)
+        synchronized(videoLock) {
+            csdPending = true
+            acceptEncoder = true
+        }
+        val mobis = bridge.huMobisNx4c
+        stubCropped = !mobis && bridge.stubInAaGeometry
+        val gate = SourceGate()
+        val sink = com.yegorkapomidorka.headswap.essa.EssaLauncher.sink
+        val s = if (stubCropped) {
+            val (x, y) = bridge.spsCropOrigin
+            VideoSource(mode.aaW, mode.aaH, pendingFps, launcherBitrate(), gate, Rect(x, y, x + mode.outW, y + mode.outH), surfaceSink = sink)
+        } else {
+            VideoSource(pendingW, pendingH, if (mobis) AaBridgeCore.MOBIS_FPS else pendingFps,
+                if (air) minOf(bitratePolicy.current, launcherBitrate()) else launcherBitrate(), gate,
+                baidu = mobis, matchDesktopSps = cfg.desktopVideo != null, surfaceSink = sink)
+        }
+        gate.src = s
+        try {
+            source = s
+            s.start()
+            AppLog.i("LAUNCHER энкодер ${s.encoderName} ${s.width}x${s.height}" +
+                (if (stubCropped) " (кадр AA, SPS-кроп до ${mode.outW}x${mode.outH})" else ""), true)
+        } catch (e: Exception) {
+            source = null
+            AppLog.e("LAUNCHER: энкодер не запустился", e)
+            s.stop()
+        }
     }
 
     private fun startOrUpdatePlaceholder() {
         synchronized(srcLock) {
+            if (launcherMode) {
+                startLauncherSource()
+                return
+            }
             val text = bannerText ?: return
             val cur = source
-            if (cur != null) {
+            if (cur != null && !cur.isLauncher) {
                 cur.banner = text
                 cur.requestKeyFrame()
                 return
             }
-            // Pioneer RM56E8B (h277), Mazda 20622111 (h359): и заглушка на USB не выше потолка ГУ (без setEncoderBitrate: тут держим srcLock)
-            val stubBps = when {
-                bridge.huPioneerRm56 -> minOf(mode.bitrate, AaBridgeCore.PIONEER_RM56_CEILING_BPS)
-                bridge.huLgePivi21110001 -> minOf(mode.bitrate, AaBridgeCore.LGE_PIVI_21110001_CEILING_BPS)
-                bridge.huMazda20622111 -> minOf(mode.bitrate, AaBridgeCore.MAZDA_20622111_CEILING_BPS)
-                bridge.huBonAuto20362105 -> minOf(mode.bitrate, AaBridgeCore.BONAUTO_20362105_CEILING_BPS)
-                bridge.huHonda20772122 -> minOf(mode.bitrate, AaBridgeCore.HONDA_20772122_CEILING_BPS)
-                else -> mode.bitrate
+            if (cur != null) {
+                // лаунчер -> текст: энкодер другой, первый кадр нового снова SPS+PPS+IDR
+                source = null
+                stopSourceAsync(cur)
+                synchronized(videoLock) { csdPending = true }
             }
+            val stubBps = stubBitrate()
             // h529: в passthrough с SPS-кропом заглушка в кадре AA с теми же полями, ГУ не видит смены размера на AA.
             // На воздухе тоже: с галкой «И по Wi-Fi» там passthrough (stubInAaGeometry сам проверяет перекодирование)
             val mobis = bridge.huMobisNx4c
             stubCropped = !mobis && bridge.stubInAaGeometry
+            val gate = SourceGate()
             val s = if (mobis) {
-                VideoSource(pendingW, pendingH, AaBridgeCore.MOBIS_FPS, mobisStubCeiling.current, this, baidu = true)
+                VideoSource(pendingW, pendingH, AaBridgeCore.MOBIS_FPS, mobisStubCeiling.current, gate, baidu = true)
             } else if (stubCropped) {
                 val (x, y) = bridge.spsCropOrigin
-                VideoSource(mode.aaW, mode.aaH, pendingFps, stubBps, this, Rect(x, y, x + mode.outW, y + mode.outH))
+                VideoSource(mode.aaW, mode.aaH, pendingFps, stubBps, gate, Rect(x, y, x + mode.outW, y + mode.outH))
             } else {
-                VideoSource(pendingW, pendingH, pendingFps, if (air) bitratePolicy.current else stubBps, this,
+                VideoSource(pendingW, pendingH, pendingFps, if (air) bitratePolicy.current else stubBps, gate,
                     matchDesktopSps = cfg.desktopVideo != null)
             }
             s.banner = text
+            gate.src = s
             try {
-                s.start()
                 source = s
+                s.start()
                 AppLog.i("BRIDGE заглушка: энкодер ${s.encoderName} ${s.width}x${s.height}" +
                     (if (stubCropped) " (кадр AA, SPS-кроп до ${mode.outW}x${mode.outH})" else "") + ", текст '$text'")
             } catch (e: Exception) {
+                source = null
                 AppLog.e("не удалось запустить энкодер заглушки", e)
                 s.stop()
             }
@@ -1337,6 +1412,7 @@ class CarLifeSession(
 
     override fun showPlaceholder(text: String) {
         bannerText = text
+        if (launcherMode) return   // лаунчер на экране: текст запомнится, покажется после leaveLauncher
         synchronized(videoLock) {
             if (!acceptEncoder) csdPending = true
             acceptEncoder = true
@@ -1357,12 +1433,34 @@ class CarLifeSession(
     override fun hidePlaceholder() {
         synchronized(videoLock) { acceptEncoder = false }
         bannerText = null
+        launcherMode = false
         val old = synchronized(srcLock) {
             val o = source
             source = null
             o
         }
         if (old != null) Thread({ old.stop() }, "cl-placeholder-stop").start()
+    }
+
+    override val launcherVisible: Boolean get() = launcherMode
+
+    override fun showLauncher() {
+        launcherMode = true
+        synchronized(videoLock) {
+            csdPending = true
+            acceptEncoder = true
+        }
+        if (carlifeStarted && !closed.get()) synchronized(srcLock) { startLauncherSource() }
+    }
+
+    override fun leaveLauncher(text: String) {
+        bannerText = text
+        launcherMode = false
+        synchronized(videoLock) {
+            csdPending = true
+            acceptEncoder = true
+        }
+        if (carlifeStarted && !closed.get()) startOrUpdatePlaceholder()
     }
 
     // ---------------- TOUCH ----------------
@@ -1765,6 +1863,8 @@ class CarLifeSession(
     }
 
     companion object {
+        /** Essa: потолок битрейта энкодера лаунчера. */
+        const val LAUNCHER_MAX_BPS = 4_000_000
         const val FPS = Handshake.DEFAULT_FPS
 
         /** action&255 тача, которые мост переводит в AA: DOWN, UP, MOVE, POINTER_DOWN, POINTER_UP. */

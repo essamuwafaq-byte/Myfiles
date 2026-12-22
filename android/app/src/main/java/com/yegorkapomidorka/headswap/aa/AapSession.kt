@@ -78,8 +78,14 @@ interface AaPeer {
     /** PCM16 mono 16 кГц микрофона -> телефону, пока открыта микрофонная сессия AA. По умолчанию игнорируется. */
     fun sendMicPcm(pcm: ByteArray, capturedAtUs: Long) {}
 
-    /** VideoFocusNotification NATIVE (unsolicited = false): ГУ ушёл с проекции. По умолчанию игнорируется. */
-    fun sendVideoFocusNative() {}
+    /**
+     * VideoFocusNotification NATIVE (unsolicited = false): ГУ ушёл с проекции. По умолчанию игнорируется.
+     * hold (Essa, лаунчер): отложенный PROJECTED keyframe-цикла не уходит, пока не позовут [sendVideoFocusProjected].
+     */
+    fun sendVideoFocusNative(hold: Boolean = false) {}
+
+    /** Essa: снова проекция (кнопка «Android Auto» на лаунчере): PROJECTED unsolicited, AA отвечает IDR. */
+    fun sendVideoFocusProjected() {}
 
     /** Ночной режим AA (сенсор NIGHT): запоминается и уходит, как только телефон запустил сенсор. По умолчанию игнорируется. */
     fun sendNightMode(night: Boolean) {}
@@ -209,7 +215,11 @@ class AapSession(
      * Просит у телефона ключевой кадр циклом VideoFocus NATIVE -> (пауза) -> PROJECTED unsolicited
      * (headunit-revived AapTransport.sendKeyframeCycleRelease + focusCycleGainRunnable).
      */
+    /** Essa: лаунчер держит NATIVE - PROJECTED из keyframe-цикла не слать. */
+    @Volatile private var nativeHold = false
+
     override fun requestKeyFrame() {
+        nativeHold = false
         if (!established || !videoStarted || stopReason != null || !writerActive) {
             log("AA keyframe-цикл пропущен: сессия ${if (!established) "не готова" else if (!videoStarted) "без видео" else "завершается"}", false)
             return
@@ -221,7 +231,7 @@ class AapSession(
             } catch (_: InterruptedException) {
                 return@Thread
             }
-            if (stopReason == null && writerActive) {
+            if (stopReason == null && writerActive && !nativeHold) {
                 outQueue.offer(MsgJob(M.videoFocusNotification(projected = true, unsolicited = true), false, "keyframe cycle: PROJECTED"))
             }
         }, "aa-keyframe")
@@ -230,13 +240,24 @@ class AapSession(
     }
 
     /** VideoFocus NATIVE одним сообщением (без возврата в PROJECTED): ГУ покинул CarLife после «Выйти». */
-    override fun sendVideoFocusNative() {
+    override fun sendVideoFocusNative(hold: Boolean) {
+        if (hold) nativeHold = true
         if (!established || stopReason != null || !writerActive) {
             log("AA VideoFocus NATIVE пропущен: сессия ${if (!established) "не готова" else "завершается"}", true)
             return
         }
-        log("AA VideoFocus NATIVE (ГУ вышел из CarLife)", true)
-        outQueue.offer(MsgJob(M.videoFocusNotification(projected = false, unsolicited = false), false, "exit: NATIVE"))
+        log(if (hold) "AA VideoFocus NATIVE (лаунчер)" else "AA VideoFocus NATIVE (ГУ вышел из CarLife)", true)
+        outQueue.offer(MsgJob(M.videoFocusNotification(projected = false, unsolicited = false), false, if (hold) "launcher: NATIVE" else "exit: NATIVE"))
+    }
+
+    override fun sendVideoFocusProjected() {
+        nativeHold = false
+        if (!established || stopReason != null || !writerActive) {
+            log("AA VideoFocus PROJECTED пропущен: сессия ${if (!established) "не готова" else "завершается"}", true)
+            return
+        }
+        log("AA VideoFocus PROJECTED (с лаунчера)", true)
+        outQueue.offer(MsgJob(M.videoFocusNotification(projected = true, unsolicited = true), false, "launcher: PROJECTED"))
     }
 
     @Volatile private var nightMode = false

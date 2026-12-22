@@ -1650,6 +1650,8 @@ class BridgeService : Service() {
                 startServerText = getString(R.string.aa_ph_start_server),
             )
             core.micModeProvider = { aaPrefs.micMode }
+            // Essa: свой лаунчер в режиме AA (переключение без переподключения, AA на лаунчере не кодирует видео)
+            com.yegorkapomidorka.headswap.essa.EssaLauncher.bind(this, core)
             val audio = getSystemService(AudioManager::class.java)
             core.phoneCallProvider = {
                 when (audio?.mode) {
@@ -1869,6 +1871,7 @@ class BridgeService : Service() {
     }
 
     override fun onDestroy() {
+        com.yegorkapomidorka.headswap.essa.EssaLauncher.release()
         try {
             unregisterReceiver(detachReceiver)
         } catch (_: Exception) {

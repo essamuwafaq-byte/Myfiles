@@ -99,7 +99,7 @@ class FakePeer : AaPeer {
     }
 
     @Volatile var natives = 0
-    override fun sendVideoFocusNative() {
+    override fun sendVideoFocusNative(hold: Boolean) {
         natives++
     }
 

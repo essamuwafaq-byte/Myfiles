@@ -45,6 +45,15 @@ interface CarlifeLink {
     /** Остановить заглушку: дальше видео идёт из AA (sendVideo). */
     fun hidePlaceholder()
 
+    /** Essa: на ГУ экран лаунчера (свой энкодер), до hidePlaceholder (первый IDR AA) или [leaveLauncher]. */
+    fun showLauncher() {}
+
+    /** Essa: лаунчер убрать, показать заглушку с текстом (AA ещё не подключён). */
+    fun leaveLauncher(text: String) { showPlaceholder(text) }
+
+    /** На ГУ сейчас картинка лаунчера (касания должны идти в него, даже если AA уже попросили). */
+    val launcherVisible: Boolean get() = false
+
     /** Аудио-сообщение CarLife: канал 3 MEDIA / 4 TTS, тип (INIT/DATA/STOP), тело. false = отброшено. */
     fun sendAudio(channel: Int, type: Int, payload: ByteArray): Boolean
 
@@ -136,6 +145,108 @@ class AaBridgeCore(
     private var aaVideoSeen = false
     private var gotIdr = false
     private var active = Source.PLACEHOLDER
+
+    // --- Essa: свой лаунчер в режиме AA. AA не отключается: на лаунчере VideoFocus NATIVE (AA не кодирует видео),
+    // кнопка AA - PROJECTED, первый IDR AA забирает экран (как с заглушки). ---
+    /** Включён ли лаунчер в этой сборке/настройке; ставит BridgeService. */
+    @Volatile var launcherEnabledProvider: () -> Boolean = { false }
+    /** Лаунчер на экране: видео и касания AA к ГУ не идут. */
+    /** Начинать поездку с лаунчера (настройка «Стартовый экран»). */
+    @Volatile var launcherStartProvider: () -> Boolean = { true }
+    @Volatile var launcherOn = false
+        private set
+    /** Когда нажали «Android Auto» с лаунчера: ждём первый IDR AA не дольше [LAUNCHER_AA_TIMEOUT_MS]. */
+    private var aaRequestedAt = NEVER
+    private var launcherNativeAt = NEVER
+    /** Слушатель лаунчера (экран): касания, кнопки ГУ, смена экрана. Ставит EssaLauncher. */
+    @Volatile var launcherUi: LauncherUi? = null
+
+    interface LauncherUi {
+        fun touch(action: Int, x: Int, y: Int, outW: Int, outH: Int)
+        fun key(code: Int): Boolean
+        fun onScreen(launcher: Boolean, note: String?)
+    }
+
+    private val launcherAllowed: Boolean get() = !desktopSurfaceEnabled && !desktopInputEnabled && launcherEnabledProvider()
+
+    /** На лаунчер (кнопка «Выйти» в AA, старт поездки, возврат по таймауту). */
+    @Synchronized
+    fun showLauncher(why: String) {
+        if (!launcherAllowed) return
+        if (link === NoLink) {
+            launcherOn = true
+            log("LAUNCHER включён до CarLife ($why)", true)
+            return
+        }
+        val was = launcherOn
+        launcherOn = true
+        aaRequestedAt = NEVER
+        gotIdr = false
+        outGotIdr = false
+        spsCropKickAt = NEVER
+        spliceCancel("лаунчер")
+        active = Source.PLACEHOLDER
+        link.showLauncher()
+        launcherNativeAt = clockMs()
+        peer?.sendVideoFocusNative(hold = true)
+        log("LAUNCHER на экран ($why)${if (was) ", уже был" else ""}: AA VideoFocus NATIVE", true)
+        launcherUi?.onScreen(true, null)
+    }
+
+    /** Кнопка «Android Auto»: AA - PROJECTED, экран лаунчера держится до первого IDR AA. */
+    @Synchronized
+    fun showAa(why: String) {
+        if (!launcherOn) return
+        launcherOn = false
+        val p = peer
+        gotIdr = false
+        outGotIdr = false
+        waitSince = clockMs()
+        lastKeyframeRequest = clockMs()
+        if (p == null) {
+            aaRequestedAt = NEVER
+            log("LAUNCHER -> AA ($why): AA не подключён, заглушка '$placeholderText'", true)
+            link.leaveLauncher(placeholderText)
+            launcherUi?.onScreen(false, null)
+            return
+        }
+        aaRequestedAt = clockMs()
+        transcoder?.requestSyncFrame()
+        p.sendVideoFocusProjected()
+        log("LAUNCHER -> AA ($why): VideoFocus PROJECTED, жду IDR", true)
+    }
+
+    /** Первый кадр AA ушёл в ГУ: лаунчер больше не на экране. */
+    private fun launcherAaShown() {
+        if (aaRequestedAt == NEVER) return
+        log("LAUNCHER: AA на экране через ${clockMs() - aaRequestedAt} мс", true)
+        aaRequestedAt = NEVER
+        launcherUi?.onScreen(false, null)
+    }
+
+    /** Под замком ядра из tick: AA не ответил на PROJECTED - назад на лаунчер, без чёрного экрана. */
+    private fun launcherTick(now: Long) {
+        if (aaRequestedAt != NEVER && !launcherOn && now - aaRequestedAt >= LAUNCHER_AA_TIMEOUT_MS) {
+            log("LAUNCHER: AA не прислал IDR за ${LAUNCHER_AA_TIMEOUT_MS} мс, назад на лаунчер", true)
+            aaRequestedAt = NEVER
+            if (link.launcherVisible) {
+                showLauncher("AA не ответил")
+                launcherUi?.onScreen(true, "Android Auto didn't answer. Try again.")
+            }
+        }
+    }
+
+    /** Кадр AA, пока на экране лаунчер: не шлём; AA (новая сессия начинает с PROJECTED) снова просим NATIVE. */
+    private fun launcherDropAa(): Boolean {
+        if (!launcherOn) return false
+        val now = clockMs()
+        if (now - launcherNativeAt >= LAUNCHER_NATIVE_RETRY_MS) {
+            launcherNativeAt = now
+            peer?.sendVideoFocusNative(hold = true)
+            log("LAUNCHER: AA шлёт видео при лаунчере, повторяю NATIVE", false)
+        }
+        return true
+    }
     private var placeholderText = connectingText
     private var waitSince = 0L
     private var lastKeyframeRequest = NEVER
@@ -796,6 +907,9 @@ class AaBridgeCore(
         meta.onAttach()
         link.showPlaceholder(placeholderText)
         log("BRIDGE CarLife-сессия подключена: источник = заглушка '$placeholderText' (AA ${if (aaVideoSeen) "жива" else "нет видео"})", true)
+        launcherOn = false
+        aaRequestedAt = NEVER
+        if (launcherAllowed && launcherStartProvider()) showLauncher("старт CarLife-сессии")
     }
 
     // --- события CarLife ---
@@ -849,7 +963,7 @@ class AaBridgeCore(
             // AA уже играет (тёплая сессия): не ждать тик, сразу цикл NATIVE -> PROJECTED (декодеру нужен IDR от AA)
             lastKeyframeRequest = clockMs()
             keyframeRequests++
-            peer?.requestKeyFrame()
+            if (!launcherOn) peer?.requestKeyFrame()
         }
         if (!warm) meta.onCarlifeStart()
         // play на START не шлём: звук CarLife сразу отбирает у ГУ радио, а слушать радио под навигацию - сценарий (h33).
@@ -1100,6 +1214,10 @@ class AaBridgeCore(
             log("BRIDGE AA: «Выйти» (VIDEO_FOCUS NATIVE) проигнорирован: CarLife ${if (link === NoLink) "не подключён" else "ещё не START"}", true)
             return
         }
+        if (launcherAllowed) {
+            showLauncher("«Выйти» в AA")
+            return
+        }
         log("BRIDGE AA: «Выйти» (VIDEO_FOCUS NATIVE) -> CarLife GO_TO_DESKTOP", true)
         exitPending = true
         link.goToDesktop()
@@ -1107,7 +1225,7 @@ class AaBridgeCore(
         // на возврате (лог 2026-10-12), так что ответ сразу: цикл NATIVE -> PROJECTED возвращает AA на главный экран.
         lastKeyframeRequest = clockMs()
         keyframeRequests++
-        peer?.requestKeyFrame()
+        if (!launcherOn) peer?.requestKeyFrame()
     }
 
     /** FEATURE_CONFIG ГУ разобран; mode = значение AUDIO_TRANSMISSION_MODE (null - ключа нет). */
@@ -1338,6 +1456,11 @@ class AaBridgeCore(
      */
     fun onCarlifeTouch(action: Int, x: Int, y: Int, px: Int = 0, py: Int = 0) {
         lastTouchMs = clockMs()
+        val ui = launcherUi
+        if (ui != null && (launcherOn || link.launcherVisible)) {
+            ui.touch(action and 0xFF, x, y, videoMode.outW, videoMode.outH)
+            return
+        }
         if (desktopInputEnabled) {
             val g = videoMode
             if (volumeSwipe.onTouch(action, x, y, px, py, g.outW, g.outH, volumeSwipeEnabled)) return
@@ -1573,6 +1696,14 @@ class AaBridgeCore(
     fun onCarlifeHardKey(code: Int) {
         lastUserInputMs = clockMs()
         lastTouchMs = lastUserInputMs
+        val ui = launcherUi
+        if (ui != null && (launcherOn || link.launcherVisible)) {
+            val android = HARD_KEY_TO_ANDROID[code]
+            if (android != null && ui.key(android)) {
+                log("LAUNCHER кнопка ГУ keycode=$code -> $android", true)
+                return
+            }
+        }
         HARD_KEY_TO_ROTARY[code]?.let { delta ->
             val p = peer
             if (p == null) {
@@ -2461,6 +2592,7 @@ class AaBridgeCore(
     }
 
     private fun aaFrame(annexB: ByteArray, ptsUs: Long) {
+        if (launcherDropAa()) return
         if (desktopInputEnabled && desktopVideoError != null) {
             drop("desktop video stopped after encoder failure")
             return
@@ -2565,6 +2697,7 @@ class AaBridgeCore(
                 active = Source.AA
                 log("BRIDGE источник -> AA (первый IDR ${payload.size} Б, nal=${AnnexB.nalTypes(payload)})", true)
                 link.hidePlaceholder()
+                launcherAaShown()
             } else {
                 log("BRIDGE IDR -> CarLife ${payload.size} Б nal=${AnnexB.nalTypes(payload)} (SPS/PPS ${if (payload.size != b.size) "склеены" else "в кадре"})", true)
             }
@@ -2606,6 +2739,8 @@ class AaBridgeCore(
         if (!carlifeStarted) return
         if (desktopSurfaceEnabled) return // Direct input has no upstream compressed stream to recover.
         val now = clockMs()
+        launcherTick(now)
+        if (launcherOn) return
         if (spliceOn) spliceTick(now)
         latStats.logIfDue(now)
         if (spsCropKickAt != NEVER && now >= spsCropKickAt && spliceKickNeeded(now)) {
@@ -2613,7 +2748,7 @@ class AaBridgeCore(
             lastKeyframeRequest = now
             keyframeRequests++
             log("BRIDGE повторный ключевой кадр через ${SPS_CROP_KICK_MS} мс после первого (ГУ могла потерять его на смене заглушка -> AA)", true)
-            peer?.requestKeyFrame()
+            if (!launcherOn) peer?.requestKeyFrame()
         }
         if (gotIdr || !aaVideoSeen) return
         if (waitSince == 0L) waitSince = now
@@ -2621,7 +2756,7 @@ class AaBridgeCore(
             lastKeyframeRequest = now
             keyframeRequests++
             log("BRIDGE жду IDR от AA ${(now - waitSince) / 1000.0} с: запрашиваю ключевой кадр (VideoFocus NATIVE -> PROJECTED) #$keyframeRequests", true)
-            peer?.requestKeyFrame()
+            if (!launcherOn) peer?.requestKeyFrame()
         }
     }
 
@@ -3339,7 +3474,7 @@ class AaBridgeCore(
             encDropped++
             return
         }
-        if (!outputEnabled || !carlifeStarted) {
+        if (!outputEnabled || !carlifeStarted || launcherOn) {
             videoHold.drop()
             encDropped++
             return
@@ -3395,6 +3530,7 @@ class AaBridgeCore(
                 active = Source.AA
                 log("BRIDGE источник -> ${if (desktopSurfaceEnabled) "DeX Surface" else "AA"} (первый IDR ${payload.size} Б, nal=${AnnexB.nalTypes(payload)})", true)
                 link.hidePlaceholder()
+                launcherAaShown()
             } else {
                 log("BRIDGE IDR энкодера -> CarLife ${payload.size} Б nal=${AnnexB.nalTypes(payload)}", true)
             }
@@ -3661,6 +3797,11 @@ class AaBridgeCore(
          * CarLife hard key (HUJ/CommonParams) -> Android KeyEvent; все значения есть в AapMessages.KEYCODES_SUPPORTED.
          * Громкость, HOME, MEDIA/RADIO/NAVI и цифры не мапим: их обрабатывает само ГУ либо аналога нет.
          */
+        /** Essa: с лаунчера в AA - столько ждём первый IDR AA, потом обратно на лаунчер. */
+        const val LAUNCHER_AA_TIMEOUT_MS = 6_000L
+        /** AA шлёт видео при лаунчере - NATIVE не чаще. */
+        const val LAUNCHER_NATIVE_RETRY_MS = 1_500L
+
         val HARD_KEY_TO_ANDROID: Map<Int, Int> = mapOf(
             0x10 to 87,     // SEEK_ADD -> MEDIA_NEXT
             0x0F to 88,     // SEEK_SUB -> MEDIA_PREVIOUS
