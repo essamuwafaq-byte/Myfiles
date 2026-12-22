@@ -1,6 +1,8 @@
 package com.yegorkapomidorka.headswap.essa
 
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
 import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Intent
@@ -25,8 +27,14 @@ object NotifAccess {
         false
     }
 
+    private var askedFine = false
+    private var askedBackground = false
+
     fun maybeAsk(a: Activity) {
-        if (askedThisRun || granted(a)) return
+        if (askedThisRun || granted(a)) {
+            maybeAskLocation(a)
+            return
+        }
         if (!EssaLauncher.prefs(a).getBoolean(EssaLauncher.KEY_ENABLED, true)) return
         askedThisRun = true
         AlertDialog.Builder(a)
@@ -38,6 +46,36 @@ object NotifAccess {
             .setNeutralButton("App info") { _, _ -> appInfo(a) }
             .setNegativeButton("Not now", null)
             .show()
+    }
+
+    /** Карта на лаунчере: точное место и «Разрешить всегда» (в фоне без него Android место не даёт). По шагу за раз. */
+    private fun maybeAskLocation(a: Activity) {
+        val p = EssaLauncher.prefs(a)
+        if (!p.getBoolean(EssaLauncher.KEY_ENABLED, true)) return
+        if (p.getString(EssaLauncher.KEY_RIGHT, "map") != "map") return
+        val fine = a.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val bg = a.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fine && !askedFine) {
+            askedFine = true
+            AlertDialog.Builder(a)
+                .setTitle("Map on the car launcher")
+                .setMessage("To show where you are on the launcher map, Headswap needs your precise location. Tap Continue and choose \"While using the app\" with Precise on.")
+                .setPositiveButton("Continue") { _, _ ->
+                    a.requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 7701)
+                }
+                .setNegativeButton("Not now", null)
+                .show()
+        } else if (fine && !bg && !askedBackground) {
+            askedBackground = true
+            AlertDialog.Builder(a)
+                .setTitle("One more step for the map")
+                .setMessage("Headswap runs in the background while you drive, so Android needs \"Allow all the time\" for the map. Tap Continue, then pick \"Allow all the time\".")
+                .setPositiveButton("Continue") { _, _ ->
+                    a.requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 7702)
+                }
+                .setNegativeButton("Not now", null)
+                .show()
+        }
     }
 
     fun open(a: Activity) {

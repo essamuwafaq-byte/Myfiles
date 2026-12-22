@@ -103,6 +103,18 @@ class LauncherScreen(
     private lateinit var navText: TextView
     private lateinit var navSub: TextView
     private lateinit var navSizeBtn: TextView
+    private lateinit var mapCard: FrameLayout
+    private lateinit var map: MapView
+    private lateinit var mapNav: View
+    private lateinit var mapNavIcon: ImageView
+    private lateinit var mapNavArrow: IconView
+    private lateinit var mapNavTitle: TextView
+    private lateinit var mapNavText: TextView
+    private lateinit var mapNavSub: TextView
+    private lateinit var mapHint: TextView
+    private lateinit var mapSizeBtn: TextView
+    private var onLauncher = true
+    private var mapMode = false
     private lateinit var toast: TextView
 
     private var controller: MediaController? = null
@@ -172,7 +184,7 @@ class LauncherScreen(
         }
         NavFeed.listener = { refreshNav() }
         pickController()
-        refreshNav()
+        applyRightMode()
         onTick()
         ui.postDelayed(tick, 1000)
     }
@@ -180,6 +192,7 @@ class LauncherScreen(
     override fun onStop() {
         ui.removeCallbacksAndMessages(null)
         stopListening()
+        map.stop()
         NavFeed.listener = null
         runCatching { context.getSystemService(MediaSessionManager::class.java).removeOnActiveSessionsChangedListener(sessionsListener) }
         controller?.unregisterCallback(mediaCallback)
@@ -194,6 +207,8 @@ class LauncherScreen(
     }
 
     fun onScreenChanged(launcher: Boolean, note: String?) {
+        onLauncher = launcher
+        if (launcher && mapMode) map.start() else map.stop()
         if (launcher) {
             showHome()
             refreshMusic()
@@ -249,6 +264,8 @@ class LauncherScreen(
         navPanel = buildNavPanel()
         rightPanel.addView(clockCard, FrameLayout.LayoutParams(-1, -1))
         rightPanel.addView(navPanel, FrameLayout.LayoutParams(-1, -1))
+        mapCard = buildMapCard()
+        rightPanel.addView(mapCard, FrameLayout.LayoutParams(-1, -1))
         row.addView(rightPanel, LinearLayout.LayoutParams(dp(320), -1))
         clockBar.visibility = View.GONE
         return row
@@ -408,6 +425,89 @@ class LauncherScreen(
         lastMinute = -1
     }
 
+    private fun buildMapCard(): FrameLayout {
+        val box = FrameLayout(context).apply {
+            background = card(MapView.BG, 30f)
+            clipToOutline = true
+            outlineProvider = roundOutline(30f)
+            visibility = View.GONE
+        }
+        map = MapView(context) { accent }
+        map.onFix = { mapHint.visibility = View.GONE }
+        box.addView(map, FrameLayout.LayoutParams(-1, -1))
+        mapHint = label("Finding your location…", 20f, MUTED_HI).apply {
+            gravity = Gravity.CENTER
+            maxLines = 3
+        }
+        box.addView(mapHint, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { leftMargin = dp(30); rightMargin = dp(30) })
+        // Waze: следующий манёвр поверх карты
+        val nav = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = round(0xF0151A20.toInt(), 22f)
+            setPadding(dp(16), dp(14), dp(22), dp(14))
+            visibility = View.GONE
+        }
+        val iconBox = FrameLayout(context).apply { background = round(0xFF22303B.toInt(), 16f) }
+        mapNavArrow = IconView(context, IconView.TURN, WAZE)
+        iconBox.addView(mapNavArrow, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
+        mapNavIcon = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER; visibility = View.GONE }
+        iconBox.addView(mapNavIcon, FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER))
+        nav.addView(iconBox, LinearLayout.LayoutParams(dp(76), dp(76)).apply { rightMargin = dp(16) })
+        val texts = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        mapNavTitle = label("", 28f, TEXT, "sans-serif-medium").apply { maxLines = 2 }
+        texts.addView(mapNavTitle)
+        mapNavText = label("", 18f, MUTED_HI)
+        texts.addView(mapNavText, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        mapNavSub = label("", 18f, READY, "sans-serif-medium")
+        texts.addView(mapNavSub, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        nav.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+        val close = FrameLayout(context)
+        tappable(close, BUTTON, 22f) {
+            navHidden = true
+            refreshNav()
+        }
+        close.addView(IconView(context, IconView.CLOSE, MUTED_HI), FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER))
+        nav.addView(close, LinearLayout.LayoutParams(dp(44), dp(44)).apply { leftMargin = dp(10) })
+        mapNav = nav
+        box.addView(nav, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { setMargins(dp(16), dp(16), dp(16), 0) })
+        // низ: домой/работа (Waze), размер, масштаб
+        val bottom = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        if (actions.wazeInstalled) {
+            bottom.addView(mapPill("Home") { showToast("Waze: Home…"); actions.openWaze(WAZE_HOME, "Waze: домой") },
+                LinearLayout.LayoutParams(-2, dp(56)).apply { rightMargin = dp(10) })
+            bottom.addView(mapPill("Work") { showToast("Waze: Work…"); actions.openWaze(WAZE_WORK, "Waze: на работу") },
+                LinearLayout.LayoutParams(-2, dp(56)).apply { rightMargin = dp(10) })
+        }
+        bottom.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+        mapSizeBtn = mapPill("Half") { toggleNavSize() }
+        bottom.addView(mapSizeBtn, LinearLayout.LayoutParams(-2, dp(56)).apply { rightMargin = dp(10) })
+        bottom.addView(mapPill("−") { map.zoomBy(-1) }, LinearLayout.LayoutParams(dp(56), dp(56)).apply { rightMargin = dp(10) })
+        bottom.addView(mapPill("+") { map.zoomBy(1) }, LinearLayout.LayoutParams(dp(56), dp(56)))
+        box.addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply { setMargins(dp(16), 0, dp(16), dp(16)) })
+        return box
+    }
+
+    private fun mapPill(text: String, click: () -> Unit): TextView = label(text, 19f, TEXT, "sans-serif-medium").apply {
+        gravity = Gravity.CENTER
+        setPadding(dp(18), 0, dp(18), 0)
+        tappable(this, 0xE6202226.toInt(), 28f, click)
+    }
+
+    /** Карта справа: включена в настройках и есть разрешение на место. Иначе часы (и карточка Waze без карты). */
+    private fun applyRightMode() {
+        val want = prefs.getString(EssaLauncher.KEY_RIGHT, RIGHT_MAP) == RIGHT_MAP
+        mapMode = want
+        val bg = context.checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        mapHint.text = if (map.permitted() && bg) "Finding your location…" else
+            "Allow location “All the time” for Headswap on your phone to see the map"
+        mapHint.visibility = if (map.hasFix && map.permitted()) View.GONE else View.VISIBLE
+        if (mapMode && onLauncher) map.start() else map.stop()
+        navShown = !navShown   // заставить refreshNav перестроить вид
+        refreshNav(force = true)
+    }
+
     private fun buildNavPanel(): View {
         val box = FrameLayout(context).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1A2530.toInt(), 0xFF14181D.toInt())).apply {
@@ -461,12 +561,13 @@ class LauncherScreen(
 
     // --- навигация ---
 
-    private fun refreshNav() {
+    private fun refreshNav(force: Boolean = false) {
         val nav = NavFeed.current
         if (nav == null) navHidden = false
-        val show = nav != null && !navHidden
+        val navOn = nav != null && !navHidden
         if (nav != null) {
-            navTitle.text = nav.title.ifEmpty { "Waze is navigating" }
+            val t = nav.title.ifEmpty { "Waze is navigating" }
+            navTitle.text = t
             navText.text = nav.text
             navText.visibility = if (nav.text.isEmpty()) View.GONE else View.VISIBLE
             navSub.text = nav.sub
@@ -474,10 +575,22 @@ class LauncherScreen(
             navIcon.setImageBitmap(nav.icon)
             navIcon.visibility = if (nav.icon != null) View.VISIBLE else View.GONE
             navArrow.visibility = if (nav.icon != null) View.GONE else View.VISIBLE
+            mapNavTitle.text = t
+            mapNavText.text = nav.text
+            mapNavText.visibility = if (nav.text.isEmpty()) View.GONE else View.VISIBLE
+            mapNavSub.text = nav.sub
+            mapNavSub.visibility = if (nav.sub.isEmpty()) View.GONE else View.VISIBLE
+            mapNavIcon.setImageBitmap(nav.icon)
+            mapNavIcon.visibility = if (nav.icon != null) View.VISIBLE else View.GONE
+            mapNavArrow.visibility = if (nav.icon != null) View.GONE else View.VISIBLE
         }
-        if (show == navShown) return
+        mapNav.visibility = if (navOn) View.VISIBLE else View.GONE
+        // справа большая панель: карта (всегда, если включена) или карточка Waze на время маршрута
+        val show = mapMode || navOn
+        if (!force && show == navShown) return
         navShown = show
-        navPanel.visibility = if (show) View.VISIBLE else View.GONE
+        mapCard.visibility = if (mapMode) View.VISIBLE else View.GONE
+        navPanel.visibility = if (!mapMode && navOn) View.VISIBLE else View.GONE
         clockCard.visibility = if (show) View.GONE else View.VISIBLE
         clockBar.visibility = if (show) View.VISIBLE else View.GONE
         applyNavSize()
@@ -495,6 +608,7 @@ class LauncherScreen(
         (rightPanel.layoutParams as LinearLayout.LayoutParams).width = dp(w)
         rightPanel.requestLayout()
         navSizeBtn.text = if (half) "Card" else "Half"
+        mapSizeBtn.text = if (half) "Card" else "Half"
         // в половине экрана плеер уже: обложка и название меньше
         val artSize = if (half) 180 else 248
         (artBox.layoutParams as LinearLayout.LayoutParams).apply { width = dp(artSize); height = dp(artSize); rightMargin = dp(if (half) 28 else 40) }
@@ -542,7 +656,12 @@ class LauncherScreen(
             lastMinute = -1
             onTick()
         })
-        rows.addView(settingRow("Waze card", listOf("Card" to NAV_CARD, "Half screen" to NAV_HALF),
+        rows.addView(settingRow("Right side", listOf("Map" to RIGHT_MAP, "Clock" to RIGHT_CLOCK),
+            prefs.getString(EssaLauncher.KEY_RIGHT, RIGHT_MAP)) { v ->
+            prefs.edit().putString(EssaLauncher.KEY_RIGHT, v).apply()
+            applyRightMode()
+        })
+        rows.addView(settingRow("Map size", listOf("Card" to NAV_CARD, "Half screen" to NAV_HALF),
             prefs.getString(EssaLauncher.KEY_NAV_SIZE, NAV_CARD)) { v ->
             prefs.edit().putString(EssaLauncher.KEY_NAV_SIZE, v).apply()
             applyNavSize()
@@ -1193,6 +1312,8 @@ class LauncherScreen(
         const val CLOCK_MINIMAL = "minimal"
         const val NAV_CARD = "card"
         const val NAV_HALF = "half"
+        const val RIGHT_MAP = "map"
+        const val RIGHT_CLOCK = "clock"
         const val WAZE_HOME = "https://waze.com/ul?favorite=home&navigate=yes"
         const val WAZE_WORK = "https://waze.com/ul?favorite=work&navigate=yes"
         val QUICK = listOf("My likes", "My supermix", "Discover mix", "Replay mix")

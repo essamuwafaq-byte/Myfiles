@@ -235,6 +235,7 @@ object EssaLauncher : AaBridgeCore.LauncherUi {
     const val KEY_CLOCK24 = "clock24"
     const val KEY_CLOCK_STYLE = "clock_style"
     const val KEY_NAV_SIZE = "nav_size"
+    const val KEY_RIGHT = "right"
     const val START_LAUNCHER = "launcher"
     const val START_AA = "aa"
     const val START_LAST = "last"
