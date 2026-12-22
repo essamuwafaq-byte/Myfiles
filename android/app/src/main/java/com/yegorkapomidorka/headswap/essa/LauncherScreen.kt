@@ -114,6 +114,11 @@ class LauncherScreen(
     private lateinit var mapHint: TextView
     private lateinit var mapSizeBtn: TextView
     private var onLauncher = true
+    private lateinit var weatherRow: View
+    private lateinit var weatherIcon: IconView
+    private lateinit var weatherTemp: TextView
+    private lateinit var weatherText: TextView
+    private lateinit var weatherHl: TextView
     private var mapMode = false
     private lateinit var toast: TextView
 
@@ -238,7 +243,7 @@ class LauncherScreen(
         }
         aaBtn = iconButton(IconView.AA, BG, accent, 62, 18f) { openAa() }
         rail.addView(aaBtn, LinearLayout.LayoutParams(dp(62), dp(62)).apply { bottomMargin = dp(14) })
-        if (actions.wazeInstalled) {
+        if (false) {   // Essa: без Waze на лаунчере
             rail.addView(iconButton(IconView.WAZE, WAZE, BUTTON, 62, 18f) { openWaze() },
                 LinearLayout.LayoutParams(dp(62), dp(62)).apply { bottomMargin = dp(14) })
         }
@@ -361,11 +366,28 @@ class LauncherScreen(
             setPadding(dp(20), dp(32), dp(20), dp(20))
         }
         clockFace = FrameLayout(context)
-        col.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
-        col.addView(clockFace, LinearLayout.LayoutParams(-1, dp(330)))
+        col.addView(clockFace, LinearLayout.LayoutParams(-1, dp(280)))
         date = label("", 26f, MUTED_HI).apply { gravity = Gravity.CENTER }
-        col.addView(date, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        col.addView(date, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
         col.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
+        // погода
+        val wx = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            visibility = View.INVISIBLE
+        }
+        weatherIcon = IconView(context, IconView.W_SUN, 0xFFF2C66D.toInt())
+        wx.addView(weatherIcon, LinearLayout.LayoutParams(dp(72), dp(72)).apply { rightMargin = dp(16) })
+        weatherTemp = label("", 60f, TEXT, "sans-serif-light")
+        wx.addView(weatherTemp, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(18) })
+        val wcol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        weatherText = label("", 21f, TEXT)
+        wcol.addView(weatherText)
+        weatherHl = label("", 18f, MUTED)
+        wcol.addView(weatherHl, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4) })
+        wx.addView(wcol)
+        weatherRow = wx
+        col.addView(wx, LinearLayout.LayoutParams(-1, dp(96)).apply { bottomMargin = dp(16) })
         if (false) {
             col.addView(label("GO WITH WAZE", 13f, MUTED).apply { letterSpacing = 0.15f },
                 LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8); leftMargin = dp(4) })
@@ -678,7 +700,7 @@ class LauncherScreen(
         val scroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false }
         scroll.addView(rows)
         box.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
-        box.addView(label("Tip: in Android Auto, tap Exit to come back here.", 16f, MUTED))
+        box.addView(label("Tip: in Android Auto, tap the top-left corner (or Exit) to come back here.", 16f, MUTED))
         return box
     }
 
@@ -1107,6 +1129,24 @@ class LauncherScreen(
         }
     }
 
+    private var lastWeatherMinute = -1L
+
+    private fun showWeather() {
+        val w = Weather.current ?: return
+        weatherRow.visibility = View.VISIBLE
+        weatherTemp.text = "${w.temp}°"
+        weatherText.text = w.text
+        weatherHl.text = "H ${w.high}°  L ${w.low}°"
+        weatherIcon.kind = when (w.kind) {
+            0 -> if (w.day) IconView.W_SUN else IconView.W_MOON
+            1 -> IconView.W_PARTLY
+            2 -> IconView.W_CLOUD
+            3 -> IconView.W_RAIN
+            4 -> IconView.W_STORM
+            else -> IconView.W_FOG
+        }
+    }
+
     private fun onTick() {
         val now = System.currentTimeMillis()
         val minute = now / 60_000
@@ -1125,6 +1165,11 @@ class LauncherScreen(
                     SimpleDateFormat(if (h24) "HH\nmm" else "h\nmm", Locale.getDefault()).format(Date(now))
                 face is TextView -> face.text = time
             }
+        }
+        if (minute != lastWeatherMinute) {
+            lastWeatherMinute = minute
+            showWeather()
+            Weather.refresh(context) { showWeather() }
         }
         val ready = actions.aaReady
         if (ready != shownAa) {
@@ -1490,6 +1535,53 @@ class IconView(context: Context, kind: Int, private val color: Int) : View(conte
                 path.moveTo(15f, 4.5f); path.lineTo(18.5f, 8f); path.lineTo(15f, 11.5f)
                 canvas.drawPath(path, stroke)
             }
+            W_SUN -> {
+                canvas.drawCircle(12f, 12f, 4.2f, stroke)
+                for (i in 0 until 8) {
+                    val a = Math.toRadians(i * 45.0)
+                    val c = Math.cos(a).toFloat()
+                    val sn = Math.sin(a).toFloat()
+                    canvas.drawLine(12 + c * 7f, 12 + sn * 7f, 12 + c * 9.5f, 12 + sn * 9.5f, stroke)
+                }
+            }
+            W_MOON -> {
+                path.moveTo(15f, 3.5f)
+                path.cubicTo(9f, 4f, 6f, 9f, 7.5f, 14f)
+                path.cubicTo(9f, 19f, 15f, 21.5f, 20f, 18f)
+                path.cubicTo(14f, 17f, 11f, 10f, 15f, 3.5f)
+                canvas.drawPath(path, stroke)
+            }
+            W_PARTLY, W_CLOUD, W_RAIN, W_STORM, W_FOG -> {
+                if (kind == W_PARTLY) {
+                    canvas.drawCircle(8f, 8f, 3.2f, stroke)
+                    canvas.drawLine(8f, 2f, 8f, 3f, stroke)
+                    canvas.drawLine(2f, 8f, 3f, 8f, stroke)
+                    canvas.drawLine(3.8f, 3.8f, 4.5f, 4.5f, stroke)
+                }
+                path.moveTo(7f, 17f)
+                path.cubicTo(4f, 17f, 3.5f, 12.5f, 7f, 12f)
+                path.cubicTo(7.5f, 8f, 13f, 7f, 14.5f, 10.5f)
+                path.cubicTo(17.5f, 9.5f, 20.5f, 12f, 19.5f, 15f)
+                path.cubicTo(19f, 16.5f, 18f, 17f, 17f, 17f)
+                path.close()
+                canvas.drawPath(path, stroke)
+                when (kind) {
+                    W_RAIN -> {
+                        canvas.drawLine(9f, 19.5f, 8f, 22f, stroke)
+                        canvas.drawLine(13f, 19.5f, 12f, 22f, stroke)
+                        canvas.drawLine(17f, 19.5f, 16f, 22f, stroke)
+                    }
+                    W_STORM -> {
+                        path.reset()
+                        path.moveTo(13f, 18f); path.lineTo(10.5f, 21f); path.lineTo(13.5f, 21f); path.lineTo(11f, 24f)
+                        canvas.drawPath(path, stroke)
+                    }
+                    W_FOG -> {
+                        canvas.drawLine(5f, 20f, 19f, 20f, stroke)
+                        canvas.drawLine(7f, 22.5f, 17f, 22.5f, stroke)
+                    }
+                }
+            }
             CLOSE -> {
                 stroke.strokeWidth = 2.4f
                 canvas.drawLine(6f, 6f, 18f, 18f, stroke)
@@ -1516,5 +1608,12 @@ class IconView(context: Context, kind: Int, private val color: Int) : View(conte
         const val WORK = 13
         const val TURN = 14
         const val CLOSE = 15
+        const val W_SUN = 20
+        const val W_MOON = 21
+        const val W_PARTLY = 22
+        const val W_CLOUD = 23
+        const val W_RAIN = 24
+        const val W_STORM = 25
+        const val W_FOG = 26
     }
 }

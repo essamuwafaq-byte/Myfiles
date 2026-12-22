@@ -157,6 +157,7 @@ class AaBridgeCore(
         private set
     /** Когда нажали «Android Auto» с лаунчера: ждём первый IDR AA не дольше [LAUNCHER_AA_TIMEOUT_MS]. */
     private var aaRequestedAt = NEVER
+    @Volatile private var hotCornerDown = false
     private var launcherNativeAt = NEVER
     /** Слушатель лаунчера (экран): касания, кнопки ГУ, смена экрана. Ставит EssaLauncher. */
     @Volatile var launcherUi: LauncherUi? = null
@@ -1460,6 +1461,22 @@ class AaBridgeCore(
         if (ui != null && (launcherOn || link.launcherVisible)) {
             ui.touch(action and 0xFF, x, y, videoMode.outW, videoMode.outH)
             return
+        }
+        // Essa: левый верхний угол поверх AA (как стрелка «назад» у CL2AA) - на лаунчер. Касание в угол в AA не уходит.
+        if (ui != null && launcherAllowed) {
+            val act = action and 0xFF
+            val hot = LAUNCHER_HOT_CORNER * videoMode.outH / 720
+            if (act == 0 && x in 0 until hot && y in 0 until hot) {
+                hotCornerDown = true
+                return
+            }
+            if (hotCornerDown) {
+                if (act == 1 || act == 3) {
+                    hotCornerDown = false
+                    if (act == 1) showLauncher("левый верхний угол")
+                }
+                return
+            }
         }
         if (desktopInputEnabled) {
             val g = videoMode
@@ -3801,6 +3818,8 @@ class AaBridgeCore(
         const val LAUNCHER_AA_TIMEOUT_MS = 6_000L
         /** AA шлёт видео при лаунчере - NATIVE не чаще. */
         const val LAUNCHER_NATIVE_RETRY_MS = 1_500L
+        /** Сторона «горячего» угла (px при высоте экрана 720): касание там в AA - назад на лаунчер. */
+        const val LAUNCHER_HOT_CORNER = 110
 
         val HARD_KEY_TO_ANDROID: Map<Int, Int> = mapOf(
             0x10 to 87,     // SEEK_ADD -> MEDIA_NEXT
