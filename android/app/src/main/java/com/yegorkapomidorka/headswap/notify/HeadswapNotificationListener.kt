@@ -54,6 +54,7 @@ class HeadswapNotificationListener : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification?, rankingMap: RankingMap?) {
         sbn ?: return
+        runCatching { com.yegorkapomidorka.headswap.essa.NavFeed.onPosted(applicationContext, sbn) }
         if (!NotificationsRepo.enabled) return
         val importance = importanceOf(sbn.key, rankingMap)
         io.execute {
@@ -70,11 +71,13 @@ class HeadswapNotificationListener : NotificationListenerService() {
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?, rankingMap: RankingMap?, reason: Int) {
         sbn ?: return
+        runCatching { com.yegorkapomidorka.headswap.essa.NavFeed.onRemoved(sbn) }
         val key = sbn.key
         main.post { NotificationsRepo.removed(key) }
     }
 
     private fun sync() {
+        runCatching { activeNotifications?.forEach { com.yegorkapomidorka.headswap.essa.NavFeed.onPosted(applicationContext, it) } }
         if (!NotificationsRepo.enabled) return
         io.execute {
             try {

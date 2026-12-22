@@ -3,17 +3,16 @@ package com.yegorkapomidorka.headswap.essa
 import android.app.Presentation
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.media.AudioManager
@@ -25,29 +24,36 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Display
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.yegorkapomidorka.headswap.AppLog
 import com.yegorkapomidorka.headswap.notify.HeadswapNotificationListener
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 /**
- * Essa: экран лаунчера «L2» (макет на холсте Headswap launcher): слева узкая рейка (Android Auto, Waze, настройки),
- * в центре большой плеер телефона, справа часы. Настройки (стартовый экран, акцент, часы) - на самом экране машины.
+ * Essa: экран лаунчера «L2» (макет на холсте Headswap launcher). Слева узкая рейка (Android Auto, Waze, настройки),
+ * в центре большой плеер телефона со строкой текста песни, поиском и «Далее в очереди», справа часы с кнопками
+ * «Домой/На работу» или подсказки Waze (карточка или половина экрана; «На весь экран» - Waze в Android Auto).
  * Только View-код (Presentation без Activity), размеры в dp = px макета 1920x720.
- * Перерисовка только по делу: часы раз в минуту, полоса трека раз в секунду и только пока играет.
+ * Перерисовка только по делу: часы раз в минуту, полоса трека и строка текста раз в секунду и только пока играет.
  */
 class LauncherScreen(
     context: Context,
@@ -60,26 +66,43 @@ class LauncherScreen(
     private val prefs = EssaLauncher.prefs(context)
     private var accent = prefs.getInt(EssaLauncher.KEY_ACCENT, ACCENTS[0])
 
+    private lateinit var root: FrameLayout
     private lateinit var content: FrameLayout
     private lateinit var homeView: View
     private var settingsView: View? = null
+    private var overlay: View? = null
 
     // плеер
+    private lateinit var playerCard: LinearLayout
+    private lateinit var artBox: FrameLayout
     private lateinit var art: ImageView
     private lateinit var artNote: IconView
     private lateinit var status: TextView
     private lateinit var title: TextView
     private lateinit var artist: TextView
+    private lateinit var lyric: TextView
     private lateinit var playIcon: IconView
     private lateinit var progress: ProgressLine
     private lateinit var timeAt: TextView
     private lateinit var timeLeft: TextView
-    // часы и рейка
-    private lateinit var clock: TextView
+    // справа и сверху
+    private lateinit var clockBar: View
+    private lateinit var barTime: TextView
+    private lateinit var barDate: TextView
+    private lateinit var rightPanel: FrameLayout
+    private lateinit var clockCard: View
+    private lateinit var clockFace: FrameLayout
     private lateinit var date: TextView
     private lateinit var aaState: TextView
     private lateinit var aaDot: View
-    private lateinit var aaBtn: View
+    private lateinit var aaBtn: FrameLayout
+    private lateinit var navPanel: View
+    private lateinit var navIcon: ImageView
+    private lateinit var navArrow: IconView
+    private lateinit var navTitle: TextView
+    private lateinit var navText: TextView
+    private lateinit var navSub: TextView
+    private lateinit var navSizeBtn: TextView
     private lateinit var toast: TextView
 
     private var controller: MediaController? = null
@@ -87,6 +110,14 @@ class LauncherScreen(
     private var lastMinute = -1L
     private var shownSecond = -1L
     private var shownAa: Boolean? = null
+    private var durationMs = 0L
+    private var lyricKey = ""
+    private var lyricLines: List<Lyrics.Line> = emptyList()
+    private var navHidden = false
+    private var navShown = false
+    private var recognizer: SpeechRecognizer? = null
+    private var queryView: TextView? = null
+    private var query = StringBuilder()
 
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { pickController() }
     private val mediaCallback = object : MediaController.Callback() {
@@ -107,7 +138,7 @@ class LauncherScreen(
         window?.addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
         window?.setBackgroundDrawable(ColorDrawable(BG))
         val outer = FrameLayout(context).apply { setBackgroundColor(BG) }
-        val root = FrameLayout(context)
+        root = FrameLayout(context)
         outer.addView(root, FrameLayout.LayoutParams(area.width(), area.height()).apply {
             leftMargin = area.left
             topMargin = area.top
@@ -139,13 +170,17 @@ class LauncherScreen(
         } catch (e: Exception) {
             AppLog.i("LAUNCHER: нет доступа к уведомлениям, плеер по медиаклавишам (${e.javaClass.simpleName})", true)
         }
+        NavFeed.listener = { refreshNav() }
         pickController()
+        refreshNav()
         onTick()
         ui.postDelayed(tick, 1000)
     }
 
     override fun onStop() {
         ui.removeCallbacksAndMessages(null)
+        stopListening()
+        NavFeed.listener = null
         runCatching { context.getSystemService(MediaSessionManager::class.java).removeOnActiveSessionsChangedListener(sessionsListener) }
         controller?.unregisterCallback(mediaCallback)
         controller = null
@@ -162,16 +197,23 @@ class LauncherScreen(
         if (launcher) {
             showHome()
             refreshMusic()
+            refreshNav()
             onTick()
+        } else {
+            stopListening()
         }
         if (note != null) showToast(note)
     }
 
+    /** «Назад» на руле: закрыть верхний слой. */
     fun back() {
-        if (settingsView != null) showHome()
+        when {
+            overlay != null -> closeOverlay()
+            settingsView != null -> showHome()
+        }
     }
 
-    // --- вид ---
+    // --- вид: рейка ---
 
     private fun buildRail(): View {
         val rail = LinearLayout(context).apply {
@@ -193,22 +235,48 @@ class LauncherScreen(
         return rail
     }
 
+    // --- вид: главный ---
+
     private fun buildHome(): View {
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        row.addView(buildPlayer(), LinearLayout.LayoutParams(0, -1, 1f).apply { rightMargin = dp(24) })
-        row.addView(buildClock(), LinearLayout.LayoutParams(dp(320), -1))
+        val left = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        clockBar = buildClockBar()
+        left.addView(clockBar, LinearLayout.LayoutParams(-1, dp(96)).apply { bottomMargin = dp(16) })
+        left.addView(buildPlayer(), LinearLayout.LayoutParams(-1, 0, 1f))
+        row.addView(left, LinearLayout.LayoutParams(0, -1, 1f).apply { rightMargin = dp(24) })
+        rightPanel = FrameLayout(context)
+        clockCard = buildClockCard()
+        navPanel = buildNavPanel()
+        rightPanel.addView(clockCard, FrameLayout.LayoutParams(-1, -1))
+        rightPanel.addView(navPanel, FrameLayout.LayoutParams(-1, -1))
+        row.addView(rightPanel, LinearLayout.LayoutParams(dp(320), -1))
+        clockBar.visibility = View.GONE
         return row
     }
 
+    private fun buildClockBar(): View {
+        val bar = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = card(SURFACE, 24f)
+            setPadding(dp(30), 0, dp(30), 0)
+        }
+        barTime = label("", 54f, TEXT, "sans-serif-thin")
+        bar.addView(barTime, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(24) })
+        barDate = label("", 18f, MUTED_HI)
+        bar.addView(barDate, LinearLayout.LayoutParams(0, -2, 1f))
+        return bar
+    }
+
     private fun buildPlayer(): View {
-        val cardView = LinearLayout(context).apply {
+        playerCard = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             background = card(PLAYER, 30f)
             setPadding(dp(48), 0, dp(48), 0)
         }
         val top = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        val artBox = FrameLayout(context).apply {
+        artBox = FrameLayout(context).apply {
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF2F5F57.toInt(), 0xFF1B2F3A.toInt())).apply {
                 cornerRadius = dp(24).toFloat()
             }
@@ -230,6 +298,11 @@ class LauncherScreen(
         info.addView(title, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         artist = label("", 24f, MUTED_HI)
         info.addView(artist, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        lyric = label("", 20f, LYRIC).apply {
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
+            visibility = View.GONE
+        }
+        info.addView(lyric, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         val controls = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         controls.addView(iconButton(IconView.PREV, TEXT, BUTTON, 60, 30f) { mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) },
             LinearLayout.LayoutParams(dp(60), dp(60)).apply { rightMargin = dp(16) })
@@ -239,103 +312,272 @@ class LauncherScreen(
         play.addView(playIcon, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER))
         controls.addView(play, LinearLayout.LayoutParams(dp(76), dp(76)).apply { rightMargin = dp(16) })
         controls.addView(iconButton(IconView.NEXT, TEXT, BUTTON, 60, 30f) { mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) },
-            LinearLayout.LayoutParams(dp(60), dp(60)))
-        info.addView(controls, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(26) })
+            LinearLayout.LayoutParams(dp(60), dp(60)).apply { rightMargin = dp(20) })
+        controls.addView(View(context).apply { setBackgroundColor(LINE) }, LinearLayout.LayoutParams(dp(1), dp(44)).apply { rightMargin = dp(20) })
+        controls.addView(iconButton(IconView.MIC, accent, BUTTON, 52, 26f) { openSearch(listen = true) },
+            LinearLayout.LayoutParams(dp(52), dp(52)).apply { rightMargin = dp(12) })
+        controls.addView(iconButton(IconView.SEARCH, TEXT, BUTTON, 52, 26f) { openSearch(listen = false) },
+            LinearLayout.LayoutParams(dp(52), dp(52)).apply { rightMargin = dp(12) })
+        controls.addView(iconButton(IconView.QUEUE, TEXT, BUTTON, 52, 26f) { openQueue() },
+            LinearLayout.LayoutParams(dp(52), dp(52)))
+        info.addView(controls, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(24) })
         top.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
-        cardView.addView(top)
+        playerCard.addView(top)
 
         progress = ProgressLine(context)
         progress.onSeek = { f -> seekTo(f) }
-        cardView.addView(progress, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(21); bottomMargin = dp(-13) })
+        playerCard.addView(progress, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(21); bottomMargin = dp(-13) })
         val times = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         timeAt = label("", 15f, MUTED)
         timeLeft = label("", 15f, MUTED).apply { gravity = Gravity.END }
         times.addView(timeAt, LinearLayout.LayoutParams(0, -2, 1f))
         times.addView(timeLeft, LinearLayout.LayoutParams(0, -2, 1f))
-        cardView.addView(times, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
-        return cardView
+        playerCard.addView(times, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        return playerCard
     }
 
-    private fun buildClock(): View {
+    private fun buildClockCard(): View {
         val col = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             background = card(SURFACE, 30f)
-            setPadding(dp(24), dp(40), dp(24), dp(32))
+            setPadding(dp(20), dp(32), dp(20), dp(20))
         }
-        clock = label("", 92f, TEXT, "sans-serif-thin").apply { gravity = Gravity.CENTER; letterSpacing = -0.03f }
-        col.addView(clock, LinearLayout.LayoutParams(-1, -2))
+        clockFace = FrameLayout(context)
+        col.addView(clockFace, LinearLayout.LayoutParams(-1, dp(200)))
         date = label("", 19f, MUTED_HI).apply { gravity = Gravity.CENTER }
-        col.addView(date, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        col.addView(date, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
         col.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
+        if (actions.wazeInstalled) {
+            col.addView(label("GO WITH WAZE", 13f, MUTED).apply { letterSpacing = 0.15f },
+                LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8); leftMargin = dp(4) })
+            col.addView(tripButton(IconView.HOME, "Home") { actions.openWaze(WAZE_HOME, "Waze: домой") },
+                LinearLayout.LayoutParams(-1, dp(64)).apply { bottomMargin = dp(8) })
+            col.addView(tripButton(IconView.WORK, "Work") { actions.openWaze(WAZE_WORK, "Waze: на работу") },
+                LinearLayout.LayoutParams(-1, dp(64)).apply { bottomMargin = dp(12) })
+        }
         val chip = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = round(BUTTON, 20f)
-            setPadding(dp(18), dp(14), dp(18), dp(14))
+            setPadding(dp(18), 0, dp(18), 0)
         }
-        tappable(chip, BUTTON, 20f) { openAa() }
+        tappable(chip, BUTTON, 18f) { openAa() }
         aaDot = View(context)
         chip.addView(aaDot, LinearLayout.LayoutParams(dp(10), dp(10)).apply { rightMargin = dp(12) })
         aaState = label("", 16f, MUTED_HI)
         chip.addView(aaState, LinearLayout.LayoutParams(0, -2, 1f))
-        col.addView(chip, LinearLayout.LayoutParams(-1, -2))
+        col.addView(chip, LinearLayout.LayoutParams(-1, dp(56)))
+        buildClockFace()
         return col
     }
+
+    private fun tripButton(kind: Int, name: String, click: () -> Unit): View {
+        val b = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), 0, dp(14), 0)
+        }
+        tappable(b, BUTTON, 18f) {
+            showToast("Waze: $name…")
+            click()
+        }
+        val ic = FrameLayout(context).apply { background = round(0xFF1A2A33.toInt(), 12f) }
+        ic.addView(IconView(context, kind, WAZE), FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
+        b.addView(ic, LinearLayout.LayoutParams(dp(38), dp(38)).apply { rightMargin = dp(14) })
+        b.addView(label(name, 19f, TEXT, "sans-serif-medium"), LinearLayout.LayoutParams(0, -2, 1f))
+        return b
+    }
+
+    /** Часы по настройке: цифры, стрелки или крупно часы над минутами. */
+    private fun buildClockFace() {
+        clockFace.removeAllViews()
+        when (prefs.getString(EssaLauncher.KEY_CLOCK_STYLE, CLOCK_DIGITAL)) {
+            CLOCK_ANALOG -> clockFace.addView(AnalogClock(context), FrameLayout.LayoutParams(dp(190), dp(190), Gravity.CENTER))
+            CLOCK_MINIMAL -> clockFace.addView(label("", 74f, TEXT, "sans-serif-thin").apply {
+                maxLines = 2
+                gravity = Gravity.CENTER
+                setLineSpacing(0f, 0.85f)
+                tag = CLOCK_MINIMAL
+            }, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+            else -> clockFace.addView(label("", 92f, TEXT, "sans-serif-thin").apply {
+                gravity = Gravity.CENTER
+                letterSpacing = -0.03f
+                tag = CLOCK_DIGITAL
+            }, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+        }
+        lastMinute = -1
+    }
+
+    private fun buildNavPanel(): View {
+        val box = FrameLayout(context).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0xFF1A2530.toInt(), 0xFF14181D.toInt())).apply {
+                cornerRadius = dp(30).toFloat()
+                setStroke(dp(1), LINE)
+            }
+            visibility = View.GONE
+        }
+        val col = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(28), dp(28), dp(28), dp(24))
+        }
+        val head = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val iconBox = FrameLayout(context).apply { background = round(0xFF22303B.toInt(), 22f) }
+        navArrow = IconView(context, IconView.TURN, WAZE)
+        iconBox.addView(navArrow, FrameLayout.LayoutParams(dp(64), dp(64), Gravity.CENTER))
+        navIcon = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER; visibility = View.GONE }
+        iconBox.addView(navIcon, FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER))
+        head.addView(iconBox, LinearLayout.LayoutParams(dp(120), dp(120)).apply { rightMargin = dp(24) })
+        val texts = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        navTitle = label("", 36f, TEXT, "sans-serif-medium").apply { maxLines = 2 }
+        texts.addView(navTitle)
+        navText = label("", 22f, MUTED_HI).apply { maxLines = 2 }
+        texts.addView(navText, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        head.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+        col.addView(head)
+        col.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
+        val bottom = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        navSub = label("", 24f, READY, "sans-serif-medium").apply {
+            background = round(0xE60D0E10.toInt(), 18f)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), 0, dp(18), 0)
+        }
+        bottom.addView(navSub, LinearLayout.LayoutParams(0, dp(60), 1f).apply { rightMargin = dp(12) })
+        navSizeBtn = pill("Half") { toggleNavSize() }
+        bottom.addView(navSizeBtn, LinearLayout.LayoutParams(-2, dp(60)).apply { rightMargin = dp(12) })
+        bottom.addView(pill("Full") { actions.openWaze("waze://", "Waze на весь экран") },
+            LinearLayout.LayoutParams(-2, dp(60)).apply { rightMargin = dp(12) })
+        val close = FrameLayout(context)
+        tappable(close, 0xFFE5484D.toInt(), 30f) {
+            navHidden = true
+            refreshNav()
+            showToast("Waze card hidden until the next trip")
+        }
+        close.addView(IconView(context, IconView.CLOSE, TEXT), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
+        bottom.addView(close, LinearLayout.LayoutParams(dp(60), dp(60)))
+        col.addView(bottom)
+        box.addView(col, FrameLayout.LayoutParams(-1, -1))
+        return box
+    }
+
+    // --- навигация ---
+
+    private fun refreshNav() {
+        val nav = NavFeed.current
+        if (nav == null) navHidden = false
+        val show = nav != null && !navHidden
+        if (nav != null) {
+            navTitle.text = nav.title.ifEmpty { "Waze is navigating" }
+            navText.text = nav.text
+            navText.visibility = if (nav.text.isEmpty()) View.GONE else View.VISIBLE
+            navSub.text = nav.sub
+            navSub.visibility = if (nav.sub.isEmpty()) View.INVISIBLE else View.VISIBLE
+            navIcon.setImageBitmap(nav.icon)
+            navIcon.visibility = if (nav.icon != null) View.VISIBLE else View.GONE
+            navArrow.visibility = if (nav.icon != null) View.GONE else View.VISIBLE
+        }
+        if (show == navShown) return
+        navShown = show
+        navPanel.visibility = if (show) View.VISIBLE else View.GONE
+        clockCard.visibility = if (show) View.GONE else View.VISIBLE
+        clockBar.visibility = if (show) View.VISIBLE else View.GONE
+        applyNavSize()
+        lastMinute = -1
+        onTick()
+    }
+
+    private fun applyNavSize() {
+        val half = navShown && prefs.getString(EssaLauncher.KEY_NAV_SIZE, NAV_CARD) == NAV_HALF
+        val w = when {
+            !navShown -> 320
+            half -> 980
+            else -> 640
+        }
+        (rightPanel.layoutParams as LinearLayout.LayoutParams).width = dp(w)
+        rightPanel.requestLayout()
+        navSizeBtn.text = if (half) "Card" else "Half"
+        // в половине экрана плеер уже: обложка и название меньше
+        val artSize = if (half) 180 else 248
+        (artBox.layoutParams as LinearLayout.LayoutParams).apply { width = dp(artSize); height = dp(artSize); rightMargin = dp(if (half) 28 else 40) }
+        artBox.requestLayout()
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (half) 40f else 56f)
+        playerCard.setPadding(dp(if (half) 32 else 48), 0, dp(if (half) 32 else 48), 0)
+    }
+
+    private fun toggleNavSize() {
+        val half = prefs.getString(EssaLauncher.KEY_NAV_SIZE, NAV_CARD) == NAV_HALF
+        prefs.edit().putString(EssaLauncher.KEY_NAV_SIZE, if (half) NAV_CARD else NAV_HALF).apply()
+        applyNavSize()
+    }
+
+    // --- настройки ---
 
     private fun buildSettings(): View {
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = card(PLAYER, 30f)
-            setPadding(dp(40), dp(28), dp(40), dp(28))
+            setPadding(dp(40), dp(24), dp(40), dp(20))
         }
         val head = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(iconButton(IconView.BACK, TEXT, BUTTON, 60, 30f) { showHome() },
-            LinearLayout.LayoutParams(dp(60), dp(60)).apply { rightMargin = dp(20) })
-        head.addView(label("Settings", 32f, TEXT, "sans-serif-medium"))
+        head.addView(iconButton(IconView.BACK, TEXT, BUTTON, 56, 28f) { showHome() },
+            LinearLayout.LayoutParams(dp(56), dp(56)).apply { rightMargin = dp(20) })
+        head.addView(label("Settings", 30f, TEXT, "sans-serif-medium"))
         box.addView(head)
 
-        val start = prefs.getString(EssaLauncher.KEY_START, EssaLauncher.START_LAUNCHER)
-        box.addView(settingRow("Start screen", listOf(
+        val rows = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        rows.addView(settingRow("Start screen", listOf(
             "Launcher" to EssaLauncher.START_LAUNCHER, "Android Auto" to EssaLauncher.START_AA, "Last used" to EssaLauncher.START_LAST,
-        ), start) { v ->
+        ), prefs.getString(EssaLauncher.KEY_START, EssaLauncher.START_LAUNCHER)) { v ->
             prefs.edit().putString(EssaLauncher.KEY_START, v).apply()
             showToast("Start screen saved")
-        }, LinearLayout.LayoutParams(-1, dp(96)).apply { topMargin = dp(20) })
-
-        val clock24 = prefs.getBoolean(EssaLauncher.KEY_CLOCK24, true)
-        box.addView(settingRow("Clock", listOf("24-hour" to "24", "12-hour" to "12"), if (clock24) "24" else "12") { v ->
+        })
+        rows.addView(settingRow("Clock style", listOf("Digital" to CLOCK_DIGITAL, "Analog" to CLOCK_ANALOG, "Minimal" to CLOCK_MINIMAL),
+            prefs.getString(EssaLauncher.KEY_CLOCK_STYLE, CLOCK_DIGITAL)) { v ->
+            prefs.edit().putString(EssaLauncher.KEY_CLOCK_STYLE, v).apply()
+            buildClockFace()
+            onTick()
+        })
+        rows.addView(settingRow("Clock", listOf("24-hour" to "24", "12-hour" to "12"),
+            if (prefs.getBoolean(EssaLauncher.KEY_CLOCK24, true)) "24" else "12") { v ->
             prefs.edit().putBoolean(EssaLauncher.KEY_CLOCK24, v == "24").apply()
             lastMinute = -1
             onTick()
-        }, LinearLayout.LayoutParams(-1, dp(96)))
-
+        })
+        rows.addView(settingRow("Waze card", listOf("Card" to NAV_CARD, "Half screen" to NAV_HALF),
+            prefs.getString(EssaLauncher.KEY_NAV_SIZE, NAV_CARD)) { v ->
+            prefs.edit().putString(EssaLauncher.KEY_NAV_SIZE, v).apply()
+            applyNavSize()
+        })
         val accentRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         accentRow.addView(label("Accent colour", 22f, TEXT), LinearLayout.LayoutParams(0, -2, 1f))
         for (c in ACCENTS) {
             val sw = View(context)
-            val ring = GradientDrawable().apply {
+            sw.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(c)
                 if (c == accent) setStroke(dp(4), TEXT)
             }
-            sw.background = ring
             sw.setOnClickListener {
                 accent = c
                 prefs.edit().putInt(EssaLauncher.KEY_ACCENT, c).apply()
                 applyAccent()
                 rebuildSettings()
             }
-            accentRow.addView(sw, LinearLayout.LayoutParams(dp(56), dp(56)).apply { leftMargin = dp(16) })
+            accentRow.addView(sw, LinearLayout.LayoutParams(dp(52), dp(52)).apply { leftMargin = dp(16) })
         }
-        box.addView(accentRow, LinearLayout.LayoutParams(-1, dp(96)))
-        box.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
+        rows.addView(accentRow, LinearLayout.LayoutParams(-1, dp(84)))
+        val scroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false }
+        scroll.addView(rows)
+        box.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) })
         box.addView(label("Tip: in Android Auto, tap Exit to come back here.", 16f, MUTED))
         return box
     }
 
     private fun settingRow(name: String, options: List<Pair<String, String>>, selected: String?, pick: (String) -> Unit): View {
-        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(84)
+        }
         row.addView(label(name, 22f, TEXT), LinearLayout.LayoutParams(0, -2, 1f))
         val seg = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -346,7 +588,7 @@ class LauncherScreen(
             val on = value == selected
             val b = label(text, 19f, if (on) BG else TEXT, if (on) "sans-serif-medium" else null).apply {
                 gravity = Gravity.CENTER
-                setPadding(dp(26), 0, dp(26), 0)
+                setPadding(dp(24), 0, dp(24), 0)
             }
             tappable(b, if (on) accent else BUTTON, 26f) {
                 pick(value)
@@ -359,6 +601,7 @@ class LauncherScreen(
     }
 
     private fun toggleSettings() {
+        closeOverlay()
         if (settingsView != null) showHome() else {
             val v = buildSettings()
             settingsView = v
@@ -376,6 +619,7 @@ class LauncherScreen(
     }
 
     private fun showHome() {
+        closeOverlay()
         if (settingsView == null && homeView.parent === content) return
         settingsView = null
         content.removeAllViews()
@@ -385,13 +629,14 @@ class LauncherScreen(
     private fun applyAccent() {
         status.setTextColor(accent)
         progress.color = accent
-        (aaBtn as? FrameLayout)?.let { tappable(it, accent, 18f) { openAa() } }
+        tappable(aaBtn, accent, 18f) { openAa() }
         progress.invalidate()
     }
 
     private fun showToast(text: String) {
         toast.text = text
         toast.visibility = View.VISIBLE
+        toast.bringToFront()
         ui.removeCallbacks(hideToast)
         ui.postDelayed(hideToast, 2500)
     }
@@ -406,17 +651,214 @@ class LauncherScreen(
         actions.openWaze()
     }
 
+    // --- слои: поиск и очередь ---
+
+    private fun showOverlay(v: View) {
+        closeOverlay()
+        overlay = v
+        root.addView(v, FrameLayout.LayoutParams(-1, -1))
+        toast.bringToFront()
+    }
+
+    private fun closeOverlay() {
+        stopListening()
+        overlay?.let { root.removeView(it) }
+        overlay = null
+        queryView = null
+    }
+
+    private fun overlayBox(titleText: String): Pair<LinearLayout, LinearLayout> {
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(BG)
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+            isClickable = true
+        }
+        val head = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        head.addView(iconButton(IconView.BACK, TEXT, BUTTON, 60, 30f) { closeOverlay() },
+            LinearLayout.LayoutParams(dp(60), dp(60)).apply { rightMargin = dp(20) })
+        head.addView(label(titleText, 30f, TEXT, "sans-serif-medium"), LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(24) })
+        box.addView(head, LinearLayout.LayoutParams(-1, dp(64)))
+        return box to head
+    }
+
+    private fun openSearch(listen: Boolean) {
+        val (box, head) = overlayBox("Play a song")
+        query = StringBuilder()
+        val field = label("", 26f, TEXT).apply {
+            background = round(SURFACE, 30f)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(26), 0, dp(26), 0)
+            hint = "Say or type a song, artist or playlist"
+            setHintTextColor(MUTED)
+        }
+        queryView = field
+        head.addView(field, LinearLayout.LayoutParams(0, dp(60), 1f).apply { rightMargin = dp(12) })
+        head.addView(iconButton(IconView.MIC, BG, accent, 60, 30f) { startListening() }, LinearLayout.LayoutParams(dp(60), dp(60)))
+        val chips = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        for (q in QUICK) chips.addView(pill(q) { playSearch(q) }, LinearLayout.LayoutParams(-2, dp(56)).apply { rightMargin = dp(12) })
+        box.addView(chips, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        box.addView(Keyboard(context, accent) { key ->
+            when (key) {
+                Keyboard.DEL -> if (query.isNotEmpty()) query.setLength(query.length - 1)
+                Keyboard.GO -> playSearch(query.toString())
+                else -> query.append(key)
+            }
+            field.text = query
+        }, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(16) })
+        showOverlay(box)
+        if (listen) startListening()
+    }
+
+    private fun startListening() {
+        stopListening()
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+            showToast("Voice isn't available — type instead")
+            return
+        }
+        val r = try {
+            SpeechRecognizer.createSpeechRecognizer(context)
+        } catch (e: Exception) {
+            showToast("Voice isn't available — type instead")
+            return
+        }
+        recognizer = r
+        queryView?.text = "Listening…"
+        r.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+            override fun onPartialResults(partial: Bundle?) {
+                partial?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { queryView?.text = it }
+            }
+            override fun onResults(results: Bundle?) {
+                val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                stopListening()
+                if (text.isNullOrBlank()) {
+                    queryView?.text = query
+                    showToast("Didn't catch that — try again or type")
+                } else {
+                    query = StringBuilder(text)
+                    queryView?.text = text
+                    playSearch(text)
+                }
+            }
+            override fun onError(error: Int) {
+                AppLog.i("LAUNCHER голос: ошибка $error", false)
+                stopListening()
+                queryView?.text = query
+                showToast("Didn't catch that — try again or type")
+            }
+        })
+        try {
+            r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1))
+        } catch (e: Exception) {
+            stopListening()
+            showToast("Voice isn't available — type instead")
+        }
+    }
+
+    private fun stopListening() {
+        val r = recognizer ?: return
+        recognizer = null
+        runCatching { r.cancel() }
+        runCatching { r.destroy() }
+    }
+
+    /** Песня/плейлист по словам - плееру (YouTube Music) через playFromSearch, как голос Android Auto. */
+    private fun playSearch(q: String) {
+        val text = q.trim()
+        if (text.isEmpty()) return
+        val c = musicController()
+        if (c == null) {
+            showToast("Open YouTube Music on your phone once, then try again")
+            return
+        }
+        try {
+            c.transportControls.playFromSearch(text, Bundle())
+            AppLog.i("LAUNCHER поиск песни -> ${c.packageName}", true)
+            showToast("Playing “$text”")
+            closeOverlay()
+            ui.postDelayed({ pickController() }, 1500)
+        } catch (e: Exception) {
+            showToast("The player didn't accept the search")
+        }
+    }
+
+    private fun musicController(): MediaController? {
+        val list = sessions()
+        return list.firstOrNull { it.packageName.contains("youtube.music") || appLabel(it.packageName).contains("Music", true) }
+            ?: controller ?: list.firstOrNull()
+    }
+
+    private fun openQueue() {
+        val (box, _) = overlayBox("Up next")
+        val c = controller
+        val queue = c?.queue.orEmpty()
+        if (c == null || queue.isEmpty()) {
+            box.addView(label(if (c == null) "Nothing is playing." else "This player doesn't share its queue.", 22f, MUTED_HI),
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(30); leftMargin = dp(8) })
+            showOverlay(box)
+            return
+        }
+        val active = c.playbackState?.activeQueueItemId ?: -1L
+        val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        var activeRow: View? = null
+        for ((n, item) in queue.withIndex()) {
+            val d = item.description
+            val on = item.queueId == active
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(16), 0, dp(16), 0)
+            }
+            tappable(row, if (on) SURFACE else BG, 16f) {
+                c.transportControls.skipToQueueItem(item.queueId)
+                closeOverlay()
+                ui.postDelayed({ refreshMusic() }, 500)
+            }
+            row.addView(label("${n + 1}", 17f, MUTED).apply { gravity = Gravity.END }, LinearLayout.LayoutParams(dp(36), -2).apply { rightMargin = dp(16) })
+            val img = ImageView(context).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = round(BUTTON, 10f)
+                clipToOutline = true
+                outlineProvider = roundOutline(10f)
+                d.iconBitmap?.let { setImageBitmap(it) }
+            }
+            row.addView(img, LinearLayout.LayoutParams(dp(56), dp(56)).apply { rightMargin = dp(16) })
+            val texts = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            texts.addView(label(d.title?.toString() ?: "", 21f, if (on) accent else TEXT, "sans-serif-medium"))
+            texts.addView(label(d.subtitle?.toString() ?: "", 15f, MUTED), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) })
+            row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+            list.addView(row, LinearLayout.LayoutParams(-1, dp(76)).apply { bottomMargin = dp(4) })
+            if (on) activeRow = row
+        }
+        val scroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false }
+        scroll.addView(list)
+        box.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(16) })
+        showOverlay(box)
+        activeRow?.let { r -> scroll.post { scroll.scrollTo(0, maxOf(0, r.top - dp(80))) } }
+    }
+
     // --- музыка ---
 
     private fun listenerComponent() = ComponentName(context, HeadswapNotificationListener::class.java)
 
+    private fun sessions(): List<MediaController> = try {
+        context.getSystemService(MediaSessionManager::class.java).getActiveSessions(listenerComponent())
+            .filter { it.packageName != context.packageName }
+    } catch (_: Exception) {
+        emptyList()
+    }
+
     private fun pickController() {
-        val list = try {
-            context.getSystemService(MediaSessionManager::class.java).getActiveSessions(listenerComponent())
-                .filter { it.packageName != context.packageName }
-        } catch (_: Exception) {
-            emptyList()
-        }
+        val list = sessions()
         val pick = list.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: list.firstOrNull()
         if (pick?.sessionToken != controller?.sessionToken) {
             controller?.unregisterCallback(mediaCallback)
@@ -437,6 +879,8 @@ class LauncherScreen(
             progress.fraction = 0f
             timeAt.text = ""
             timeLeft.text = ""
+            lyricLines = emptyList()
+            lyric.visibility = View.GONE
             shownSecond = -1
             return
         }
@@ -444,10 +888,25 @@ class LauncherScreen(
         val playing = c.playbackState?.state == PlaybackState.STATE_PLAYING
         val app = appLabel(c.packageName).uppercase(Locale.getDefault())
         status.text = (if (playing) "NOW PLAYING" else "PAUSED") + if (app.isNotEmpty()) " · $app" else ""
-        title.text = md?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: "Unknown"
-        artist.text = md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE) ?: ""
+        val t = md?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: "Unknown"
+        val a = md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE) ?: ""
+        title.text = t
+        artist.text = a
         setArt(md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ART))
         playIcon.kind = if (playing) IconView.PAUSE else IconView.PLAY
+        val key = "$a|$t"
+        if (key != lyricKey && t != "Unknown") {
+            lyricKey = key
+            lyricLines = emptyList()
+            lyric.visibility = View.GONE
+            Lyrics.load(t, a, md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L) { k, lines ->
+                if (k == lyricKey) {
+                    lyricLines = lines
+                    shownSecond = -1
+                    updateProgress()
+                }
+            }
+        }
         shownSecond = -1
         updateProgress()
     }
@@ -468,7 +927,7 @@ class LauncherScreen(
         if (st.state == PlaybackState.STATE_PLAYING && st.lastPositionUpdateTime > 0) {
             pos += ((SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
         }
-        if (dur > 0) pos = pos.coerceIn(0, dur) else pos = pos.coerceAtLeast(0)
+        pos = if (dur > 0) pos.coerceIn(0, dur) else pos.coerceAtLeast(0)
         durationMs = dur
         if (progress.dragging) return
         val sec = pos / 1000
@@ -477,15 +936,22 @@ class LauncherScreen(
         progress.fraction = if (dur > 0) pos.toFloat() / dur else 0f
         timeAt.text = fmt(pos)
         timeLeft.text = if (dur > 0) "-" + fmt(dur - pos) else ""
+        val line = Lyrics.at(lyricLines, pos + 300)
+        if (line == null) {
+            if (lyric.visibility != View.GONE) lyric.visibility = View.GONE
+        } else {
+            val shown = "♪ $line"
+            if (lyric.text.toString() != shown) lyric.text = shown
+            if (lyric.visibility != View.VISIBLE) lyric.visibility = View.VISIBLE
+        }
     }
-
-    private var durationMs = 0L
 
     /** Полоса трека: касание/перетаскивание - перемотка, если плеер умеет. */
     private fun seekTo(f: Float) {
         val c = controller ?: return
         val dur = durationMs
-        if (dur <= 0 || c.playbackState?.actions?.and(PlaybackState.ACTION_SEEK_TO) == 0L) {
+        val canSeek = (c.playbackState?.actions ?: 0L) and PlaybackState.ACTION_SEEK_TO != 0L
+        if (dur <= 0 || !canSeek) {
             showToast("This player can't seek")
             shownSecond = -1
             updateProgress()
@@ -537,8 +1003,18 @@ class LauncherScreen(
         if (minute != lastMinute) {
             lastMinute = minute
             val h24 = prefs.getBoolean(EssaLauncher.KEY_CLOCK24, true)
-            clock.text = SimpleDateFormat(if (h24) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(now))
-            date.text = SimpleDateFormat("EEEE, d MMM", Locale.getDefault()).format(Date(now))
+            val time = SimpleDateFormat(if (h24) "HH:mm" else "h:mm", Locale.getDefault()).format(Date(now))
+            val day = SimpleDateFormat("EEEE, d MMM", Locale.getDefault()).format(Date(now))
+            date.text = day
+            barTime.text = time
+            barDate.text = day
+            val face = clockFace.getChildAt(0)
+            when {
+                face is AnalogClock -> face.invalidate()
+                face is TextView && face.tag == CLOCK_MINIMAL -> face.text =
+                    SimpleDateFormat(if (h24) "HH\nmm" else "h\nmm", Locale.getDefault()).format(Date(now))
+                face is TextView -> face.text = time
+            }
         }
         val ready = actions.aaReady
         if (ready != shownAa) {
@@ -556,6 +1032,12 @@ class LauncherScreen(
         tappable(f, bg, radius, click)
         f.addView(IconView(context, kind, fg), FrameLayout.LayoutParams(dp(sizeDp * 28 / 62), dp(sizeDp * 28 / 62), Gravity.CENTER))
         return f
+    }
+
+    private fun pill(text: String, click: () -> Unit): TextView = label(text, 19f, TEXT, "sans-serif-medium").apply {
+        gravity = Gravity.CENTER
+        setPadding(dp(22), 0, dp(22), 0)
+        tappable(this, BUTTON, 28f, click)
     }
 
     private fun label(s: String, sizeDp: Float, color: Int, family: String? = null) = TextView(context).apply {
@@ -596,10 +1078,11 @@ class LauncherScreen(
 
     private fun fmt(ms: Long): String {
         val s = ms / 1000
-        return if (s >= 3600) String.format(Locale.US, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) else String.format(Locale.US, "%d:%02d", s / 60, s % 60)
+        return if (s >= 3600) String.format(Locale.US, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
+        else String.format(Locale.US, "%d:%02d", s / 60, s % 60)
     }
 
-    /** Полоса трека: тонкая линия, заливка акцентом, белая точка. */
+    /** Полоса трека: тонкая линия, заливка акцентом, белая точка; касание - перемотка. */
     private inner class ProgressLine(context: Context) : View(context) {
         var color = ACCENTS[0]
         var fraction = 0f
@@ -620,20 +1103,20 @@ class LauncherScreen(
             return ((x - r) / (width - 2 * r).coerceAtLeast(1f)).coerceIn(0f, 1f)
         }
 
-        override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        override fun onTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> {
+                MotionEvent.ACTION_DOWN -> {
                     dragging = true
                     parent?.requestDisallowInterceptTouchEvent(true)
                     fraction = at(e.x)
                 }
-                android.view.MotionEvent.ACTION_MOVE -> if (dragging) fraction = at(e.x)
-                android.view.MotionEvent.ACTION_UP -> if (dragging) {
+                MotionEvent.ACTION_MOVE -> if (dragging) fraction = at(e.x)
+                MotionEvent.ACTION_UP -> if (dragging) {
                     dragging = false
                     fraction = at(e.x)
                     onSeek?.invoke(fraction)
                 }
-                android.view.MotionEvent.ACTION_CANCEL -> dragging = false
+                MotionEvent.ACTION_CANCEL -> dragging = false
             }
             return true
         }
@@ -655,6 +1138,42 @@ class LauncherScreen(
         }
     }
 
+    /** Часы со стрелками: перерисовка раз в минуту (вызывает onTick). */
+    private inner class AnalogClock(context: Context) : View(context) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; style = Paint.Style.STROKE }
+
+        override fun onDraw(canvas: Canvas) {
+            val cx = width / 2f
+            val cy = height / 2f
+            val r = minOf(cx, cy) - dp(2)
+            p.style = Paint.Style.STROKE
+            p.color = LINE
+            p.strokeWidth = dp(2).toFloat()
+            canvas.drawCircle(cx, cy, r, p)
+            p.color = MUTED
+            for (i in 0 until 12) {
+                val a = Math.toRadians(i * 30.0)
+                val o = r - dp(6)
+                val inner = r - dp(if (i % 3 == 0) 18 else 12)
+                canvas.drawLine(cx + (Math.sin(a) * inner).toFloat(), cy - (Math.cos(a) * inner).toFloat(),
+                    cx + (Math.sin(a) * o).toFloat(), cy - (Math.cos(a) * o).toFloat(), p)
+            }
+            val cal = Calendar.getInstance()
+            val m = cal.get(Calendar.MINUTE)
+            val h = cal.get(Calendar.HOUR) + m / 60f
+            p.color = TEXT
+            p.strokeWidth = dp(6).toFloat()
+            val ha = Math.toRadians(h * 30.0)
+            canvas.drawLine(cx, cy, cx + (Math.sin(ha) * r * 0.5).toFloat(), cy - (Math.cos(ha) * r * 0.5).toFloat(), p)
+            p.strokeWidth = dp(3).toFloat()
+            val ma = Math.toRadians(m * 6.0)
+            canvas.drawLine(cx, cy, cx + (Math.sin(ma) * r * 0.78).toFloat(), cy - (Math.cos(ma) * r * 0.78).toFloat(), p)
+            p.style = Paint.Style.FILL
+            p.color = accent
+            canvas.drawCircle(cx, cy, dp(6).toFloat(), p)
+        }
+    }
+
     companion object {
         val BG = 0xFF0D0E10.toInt()
         val PLAYER = 0xFF16171A.toInt()
@@ -665,9 +1184,61 @@ class LauncherScreen(
         val TEXT = 0xFFE6E8EB.toInt()
         val MUTED_HI = 0xFFA2A7AF.toInt()
         val MUTED = 0xFF8B9099.toInt()
+        val LYRIC = 0xFFC9CDD3.toInt()
         val WAZE = 0xFF8FD3FF.toInt()
         val READY = 0xFF7FE08A.toInt()
         val ACCENTS = intArrayOf(0xFF7FD1C2.toInt(), 0xFF8FB8FF.toInt(), 0xFFF2C66D.toInt(), 0xFFFF8A7A.toInt(), 0xFFB79CFF.toInt())
+        const val CLOCK_DIGITAL = "digital"
+        const val CLOCK_ANALOG = "analog"
+        const val CLOCK_MINIMAL = "minimal"
+        const val NAV_CARD = "card"
+        const val NAV_HALF = "half"
+        const val WAZE_HOME = "https://waze.com/ul?favorite=home&navigate=yes"
+        const val WAZE_WORK = "https://waze.com/ul?favorite=work&navigate=yes"
+        val QUICK = listOf("My likes", "My supermix", "Discover mix", "Replay mix")
+    }
+}
+
+/** Клавиатура лаунчера: система показала бы свою на телефоне, а не на экране машины. */
+class Keyboard(context: Context, accent: Int, private val onKey: (String) -> Unit) : LinearLayout(context) {
+    init {
+        orientation = VERTICAL
+        val rows = listOf("1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm")
+        for ((i, r) in rows.withIndex()) {
+            val row = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
+            for (ch in r) row.addView(key(ch.toString(), ch.toString(), LauncherScreen.BUTTON, LauncherScreen.TEXT), LayoutParams(0, -1, 1f))
+            if (i == rows.size - 1) row.addView(key("⌫", DEL, 0xFF30333A.toInt(), LauncherScreen.TEXT), LayoutParams(0, -1, 2f))
+            addView(row, LayoutParams(-1, 0, 1f))
+        }
+        val last = LinearLayout(context).apply { orientation = HORIZONTAL }
+        last.addView(key("space", " ", LauncherScreen.BUTTON, LauncherScreen.MUTED_HI), LayoutParams(0, -1, 6f))
+        last.addView(key("Play", GO, accent, LauncherScreen.BG), LayoutParams(0, -1, 2f))
+        addView(last, LayoutParams(-1, 0, 1f))
+    }
+
+    private fun key(label: String, value: String, bg: Int, fg: Int): View {
+        val d = resources.displayMetrics.density
+        val t = TextView(context).apply {
+            text = label
+            gravity = Gravity.CENTER
+            setTextColor(fg)
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 26f)
+            includeFontPadding = false
+            background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), GradientDrawable().apply {
+                setColor(bg)
+                cornerRadius = 12 * d
+            }, null)
+            isClickable = true
+            setOnClickListener { onKey(value) }
+        }
+        val box = FrameLayout(context).apply { setPadding((4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt(), (4 * d).toInt()) }
+        box.addView(t, FrameLayout.LayoutParams(-1, -1))
+        return box
+    }
+
+    companion object {
+        const val DEL = "\u0008"
+        const val GO = "\n"
     }
 }
 
@@ -761,6 +1332,55 @@ class IconView(context: Context, kind: Int, private val color: Int) : View(conte
                 path.moveTo(15f, 5f); path.lineTo(8f, 12f); path.lineTo(15f, 19f)
                 canvas.drawPath(path, stroke)
             }
+            MIC -> {
+                stroke.strokeWidth = 2f
+                path.addRoundRect(9f, 3f, 15f, 14f, 3f, 3f, Path.Direction.CW)
+                canvas.drawPath(path, stroke)
+                path.reset()
+                path.moveTo(5.5f, 11f); path.quadTo(5.5f, 17.5f, 12f, 17.5f); path.quadTo(18.5f, 17.5f, 18.5f, 11f)
+                canvas.drawPath(path, stroke)
+                canvas.drawLine(12f, 17.5f, 12f, 21f, stroke)
+            }
+            SEARCH -> {
+                stroke.strokeWidth = 2f
+                canvas.drawCircle(10.5f, 10.5f, 6f, stroke)
+                canvas.drawLine(15f, 15f, 20f, 20f, stroke)
+            }
+            QUEUE -> {
+                stroke.strokeWidth = 2f
+                canvas.drawLine(4f, 6f, 16f, 6f, stroke)
+                canvas.drawLine(4f, 11f, 16f, 11f, stroke)
+                canvas.drawLine(4f, 16f, 11f, 16f, stroke)
+                path.moveTo(15f, 14f); path.lineTo(21f, 17.5f); path.lineTo(15f, 21f); path.close()
+                canvas.drawPath(path, fill)
+            }
+            HOME -> {
+                path.moveTo(3f, 11f); path.lineTo(12f, 4f); path.lineTo(21f, 11f); path.lineTo(21f, 20f); path.lineTo(3f, 20f); path.close()
+                canvas.drawPath(path, stroke)
+                path.reset()
+                path.moveTo(10f, 20f); path.lineTo(10f, 15f); path.lineTo(14f, 15f); path.lineTo(14f, 20f)
+                canvas.drawPath(path, stroke)
+            }
+            WORK -> {
+                path.addRoundRect(3f, 7f, 21f, 20f, 2f, 2f, Path.Direction.CW)
+                canvas.drawPath(path, stroke)
+                path.reset()
+                path.moveTo(9f, 7f); path.lineTo(9f, 5f); path.lineTo(15f, 5f); path.lineTo(15f, 7f)
+                canvas.drawPath(path, stroke)
+            }
+            TURN -> {
+                stroke.strokeWidth = 2.2f
+                path.moveTo(7f, 21f); path.lineTo(7f, 12f); path.quadTo(7f, 8f, 11f, 8f); path.lineTo(18f, 8f)
+                canvas.drawPath(path, stroke)
+                path.reset()
+                path.moveTo(15f, 4.5f); path.lineTo(18.5f, 8f); path.lineTo(15f, 11.5f)
+                canvas.drawPath(path, stroke)
+            }
+            CLOSE -> {
+                stroke.strokeWidth = 2.4f
+                canvas.drawLine(6f, 6f, 18f, 18f, stroke)
+                canvas.drawLine(18f, 6f, 6f, 18f, stroke)
+            }
         }
         canvas.restore()
     }
@@ -775,5 +1395,12 @@ class IconView(context: Context, kind: Int, private val color: Int) : View(conte
         const val NEXT = 6
         const val NOTE = 7
         const val BACK = 8
+        const val MIC = 9
+        const val SEARCH = 10
+        const val QUEUE = 11
+        const val HOME = 12
+        const val WORK = 13
+        const val TURN = 14
+        const val CLOSE = 15
     }
 }

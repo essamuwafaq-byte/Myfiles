@@ -195,12 +195,12 @@ object EssaLauncher : AaBridgeCore.LauncherUi {
         }
 
         /** Waze: в AA и попросить телефон открыть Waze (AA показывает навигатор на экране машины). */
-        fun openWaze() {
-            openAa("кнопка Waze")
+        fun openWaze(uri: String = "waze://", why: String = "кнопка Waze") {
+            openAa(why)
             val ctx = app ?: return
             main.postDelayed({
                 try {
-                    val i = Intent(Intent.ACTION_VIEW, Uri.parse("waze://")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    val i = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     i.setPackage(WAZE)
                     ctx.startActivity(i)
                     AppLog.i("LAUNCHER: Waze открыт", true)
@@ -233,6 +233,8 @@ object EssaLauncher : AaBridgeCore.LauncherUi {
     const val KEY_LAST = "last"
     const val KEY_ACCENT = "accent"
     const val KEY_CLOCK24 = "clock24"
+    const val KEY_CLOCK_STYLE = "clock_style"
+    const val KEY_NAV_SIZE = "nav_size"
     const val START_LAUNCHER = "launcher"
     const val START_AA = "aa"
     const val START_LAST = "last"
