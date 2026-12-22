@@ -150,6 +150,21 @@ class LauncherScreen(
     }
     private val hideToast = Runnable { toast.visibility = View.GONE }
 
+    /**
+     * Пульс: на статичном экране VirtualDisplay не даёт кадров, а энкодер qti не повторяет последний (repeat-previous не
+     * работает с этим входом) - видео в ГУ замирает, через 30 с сторож рвёт сессию (лог 22.12 17:21). Точка 2x2 в углу
+     * меняет цвет на неразличимый 5 раз в секунду: кадр крошечный, поток живой. Только пока лаунчер на экране.
+     */
+    private lateinit var pulseDot: View
+    private var pulseOn = false
+    private val pulse = object : Runnable {
+        override fun run() {
+            pulseOn = !pulseOn
+            pulseDot.setBackgroundColor(if (pulseOn) PULSE_A else PULSE_B)
+            ui.postDelayed(this, PULSE_MS)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window?.addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED)
@@ -179,8 +194,11 @@ class LauncherScreen(
             visibility = View.GONE
         }
         root.addView(toast, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(48) })
+        pulseDot = View(context).apply { setBackgroundColor(PULSE_A) }
+        outer.addView(pulseDot, FrameLayout.LayoutParams(2, 2, Gravity.BOTTOM or Gravity.END))
         setContentView(outer)
         applyAccent()
+        ui.postDelayed(pulse, PULSE_MS)
         try {
             context.getSystemService(MediaSessionManager::class.java)
                 .addOnActiveSessionsChangedListener(sessionsListener, listenerComponent(), ui)
@@ -207,6 +225,8 @@ class LauncherScreen(
 
     /** Surface энкодера сменился: дать дисплею свежий кадр. */
     fun redraw() {
+        ui.removeCallbacks(pulse)
+        ui.post(pulse)
         window?.decorView?.invalidate()
         content.invalidate()
     }
@@ -214,6 +234,8 @@ class LauncherScreen(
     fun onScreenChanged(launcher: Boolean, note: String?) {
         onLauncher = launcher
         if (launcher && mapMode) map.start() else map.stop()
+        ui.removeCallbacks(pulse)
+        if (launcher) ui.postDelayed(pulse, PULSE_MS)
         if (launcher) {
             showHome()
             refreshMusic()
@@ -1352,6 +1374,9 @@ class LauncherScreen(
         const val RIGHT_CLOCK = "clock"
         /** ширина карточки часов (dp макета 1920x720): часы крупно, плеер всё ещё главный */
         const val CLOCK_W = 500
+        const val PULSE_MS = 200L
+        val PULSE_A = 0xFF0D0E10.toInt()
+        val PULSE_B = 0xFF0E0F11.toInt()
         const val WAZE_HOME = "https://waze.com/ul?favorite=home&navigate=yes"
         const val WAZE_WORK = "https://waze.com/ul?favorite=work&navigate=yes"
         val QUICK = listOf("My likes", "My supermix", "Discover mix", "Replay mix")
