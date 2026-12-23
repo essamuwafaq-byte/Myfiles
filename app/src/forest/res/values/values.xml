@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Forest Icons</string>
+    <color name="top">#4F8A4E</color>
+    <color name="bottom">#24522F</color>
+    <color name="light">#FFF4DD</color>
+    <color name="accent">#FFB773</color>
+    <color name="dark">#17351F</color>
+    <!-- No-break spaces: the OnePlus launcher prints this name under the widget. -->
+    <string name="tiles_widget">\u00A0</string>
+    <string name="pills_widget">\u00A0</string>
+</resources>

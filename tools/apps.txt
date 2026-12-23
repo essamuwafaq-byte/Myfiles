@@ -156,3 +156,4 @@ YT Studio = com.google.android.apps.youtube.creator/com.google.android.apps.yout
 Zain Iraq = mobi.foo.zain/org.skelets.app.ui.splash.SplashActivity
 ZainCash = mobi.foo.zaincash/mobi.foo.zaincash.presentation.ui.main.SplashActivity
 Zen Space = com.oneplus.brickmode/com.oneplus.brickmode.activity.HomeActivity
+Forest Icons = com.essa.foresticons/com.essa.sunseticons.MainActivity

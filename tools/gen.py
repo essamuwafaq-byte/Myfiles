@@ -1,9 +1,10 @@
 # Builds the Outline Icons pack (formerly Glass / Red / Space / Ocean / Sunset Icons) from tools/apps.txt (the list copied by the app's "Copy my app list" button).
 import cairosvg, os, re, sys, hashlib
-R = sys.argv[1]
-res = os.path.join(R, "app/src/main/res")
-os.makedirs(res + "/drawable-nodpi", exist_ok=True); os.makedirs(res + "/xml", exist_ok=True); os.makedirs(R + "/app/src/main/assets", exist_ok=True)
-C = {"line":(None,"#FFF1DC"), "gold":("#FFC465","#4A1426")}
+R, THEME = sys.argv[1], sys.argv[2]  # theme: wine or forest
+SRC = os.path.join(R, "app/src", THEME)
+res = SRC + "/res"
+os.makedirs(res + "/drawable-nodpi", exist_ok=True); os.makedirs(res + "/xml", exist_ok=True); os.makedirs(SRC + "/assets", exist_ok=True)
+C = {"line":(None,"#FFF1DC"), "gold":("#FFC465","#4A1426")} if THEME == "wine" else {"leaf":("#17351F","#FFB773"), "gold":("#FFB773","#17351F")}
 # These sit in the dock, so they are filled gold. Everything else is outlined.
 DOCK = {"com.truecaller","com.whatsapp","com.brave.browser","app.morphe.android.youtube"}
 ORDER = list(C)
@@ -108,7 +109,7 @@ RULES = [
 ("tcl home","home"),("tosot","home"),("ezviz","cctv"),("ir remote","remote"),("alwatani","wifi"),("zain iraq","wifi"),("asiacell","wifi"),
 ("swiftkey","keyboard"),("rar","box"),("bittorrent","download"),("downloader","download"),("apkmirror","download"),("f-droid","box"),
 ("morphe","tool"),("microg","tool"),("os updater","upload"),("cpu-z","cpu"),("clone phone","swap"),("community","chat"),
-("zen space","moon"),("merge pdf","doc"),("open launcher","home"),("sunset icons","sparkle"),("ocean icons","sparkle"),("space icons","sparkle"),("red icons","sparkle"),("glass icons","sparkle"),("outline icons","sparkle"),("365scores","chart"),("teami","gamepad"),
+("zen space","moon"),("merge pdf","doc"),("open launcher","home"),("sunset icons","sparkle"),("ocean icons","sparkle"),("space icons","sparkle"),("red icons","sparkle"),("glass icons","sparkle"),("outline icons","sparkle"),("forest icons","sparkle"),("365scores","chart"),("teami","gamepad"),
 ("gudea","shield"),("aynIQ".lower(),"shield"),("fluxer","bolt"),("orrin","sparkle"),
 ]
 def glyph_for(label):
@@ -120,8 +121,9 @@ def glyph_for(label):
         if k in l: return g
     return None
 def color_for(comp):
-    return "gold" if comp.split("/")[0] in DOCK else "line"
+    return "gold" if comp.split("/")[0] in DOCK else ORDER[0]
 def tile(bg):
+    if THEME == "forest": return f'<circle cx="256" cy="256" r="248" fill="{bg}"/>'
     if bg: return f'<rect x="8" y="8" width="496" height="496" rx="158" fill="{bg}"/>'
     return '<rect x="18" y="18" width="476" height="476" rx="150" fill="none" stroke="#FFF1DC" stroke-width="20"/>'
 def svg_glyph(bg, ink, path):
@@ -155,7 +157,7 @@ for key, comp, label in items:
     xml.append(f'  <item component="ComponentInfo{{{comp}}}" drawable="{key}" />')
 xml.append('</resources>')
 x = "\n".join(xml) + "\n"
-open(f"{res}/xml/appfilter.xml","w").write(x); open(R + "/app/src/main/assets/appfilter.xml","w").write(x)
+open(f"{res}/xml/appfilter.xml","w").write(x); open(SRC + "/assets/appfilter.xml","w").write(x)
 dr = ['<?xml version="1.0" encoding="utf-8"?>','<resources>','  <version>1</version>','  <category title="Outline" />'] + [f'  <item drawable="{k}" />' for k in sorted(made)] + ['</resources>']
 open(f"{res}/xml/drawable.xml","w").write("\n".join(dr)+"\n")
 open(os.path.join(R, "tools/preview_list.txt"), "w").write("\n".join(f"{k}\t{l}" for k, c, l in items))

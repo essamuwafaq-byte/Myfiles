@@ -24,16 +24,17 @@ import java.util.List;
 
 /** Shows the real widgets and sets everything up: wallpaper, widgets, icons. */
 public class MainActivity extends Activity {
-    private FrameLayout weather;
+    private LinearLayout previews;
+    private Class<?> waiting;
     private LinearLayout root;
 
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        GradientDrawable ground = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0xFFB4405A, 0xFF78233C});
-        getWindow().setStatusBarColor(0xFFB4405A);
-        getWindow().setNavigationBarColor(0xFF78233C);
+        GradientDrawable ground = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {getColor(R.color.top), getColor(R.color.bottom)});
+        getWindow().setStatusBarColor(getColor(R.color.top));
+        getWindow().setNavigationBarColor(getColor(R.color.bottom));
         ScrollView scroll = new ScrollView(this);
         scroll.setBackground(ground);
         scroll.setFillViewport(true);
@@ -43,12 +44,10 @@ public class MainActivity extends Activity {
         root.setPadding(dp(19), dp(24), dp(19), dp(24));
         scroll.addView(root);
 
-        FrameLayout clock = new FrameLayout(this);
-        clock.addView(ClockWidget.views(this).apply(this, clock));
-        root.addView(clock, new LinearLayout.LayoutParams(-1, dp(168)));
-        weather = new FrameLayout(this);
-        root.addView(weather, new LinearLayout.LayoutParams(-1, dp(124)));
-        showWeather();
+        previews = new LinearLayout(this);
+        previews.setOrientation(LinearLayout.VERTICAL);
+        root.addView(previews);
+        showWidgets();
 
         button("1. Set the wallpaper", true, () -> {
             Toast.makeText(this, "Setting the wallpaper", Toast.LENGTH_SHORT).show();
@@ -60,35 +59,53 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show());
             }).start();
         });
-        button("2. Add the clock", true, () -> pin(ClockWidget.class));
-        button("3. Add the weather", true, () -> pin(WeatherWidget.class));
-        text("4. For the icons, long-press your home screen, then Wallpapers & style > Icons > Outline Icons.");
+        for (int i = 0; i < Theme.WIDGETS.length; i++) {
+            Class<?> widget = Theme.WIDGETS[i];
+            button((i + 2) + ". " + Theme.ADD[i], true, () -> {
+                String need = Theme.permission(this, widget);
+                if (need == null) pin(widget);
+                else { waiting = widget; requestPermissions(new String[] {need}, 1); }
+            });
+        }
+        text("4. For the icons, long-press your home screen, then Wallpapers & style > Icons > " + getString(R.string.app_name) + ".");
         button("Copy my app list", false, this::copyApps);
         text("If an app has no matching icon, tap this and paste the list to Claude.\nWeather data by Open-Meteo.com");
         setContentView(scroll);
 
         if (Weather.age(this) > 20 * 60 * 1000L) new Thread(() -> {
             try { Weather.fetch(this); } catch (Exception ignored) { }
-            runOnUiThread(() -> { showWeather(); WeatherWidget.draw(this, null); });
+            runOnUiThread(() -> { showWidgets(); Theme.draw(this); });
         }).start();
     }
 
-    private void showWeather() {
-        weather.removeAllViews();
-        weather.addView(WeatherWidget.layout(this, R.layout.widget_weather, Weather.saved(this), null).apply(this, weather));
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        Theme.permitted(this);
+        if (waiting != null) pin(waiting);
+        waiting = null;
+    }
+
+    /** The real widgets, as the home screen draws them. */
+    void showWidgets() {
+        previews.removeAllViews();
+        for (int i = 0; i < Theme.WIDGETS.length; i++) {
+            FrameLayout f = new FrameLayout(this);
+            f.addView(Theme.preview(this, i).apply(this, f));
+            previews.addView(f, new LinearLayout.LayoutParams(-1, dp(Theme.HEIGHTS[i])));
+        }
     }
 
     private void pin(Class<?> widget) {
         AppWidgetManager m = getSystemService(AppWidgetManager.class);
         if (!m.isRequestPinAppWidgetSupported() || !m.requestPinAppWidget(new ComponentName(this, widget), null, null))
-            Toast.makeText(this, "Long-press your home screen > Widgets > Outline Icons", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Long-press your home screen > Widgets > " + getString(R.string.app_name), Toast.LENGTH_LONG).show();
     }
 
     private void text(String s) {
         TextView t = new TextView(this);
         t.setText(s);
         t.setTextSize(15);
-        t.setTextColor(getColor(R.color.cream));
+        t.setTextColor(getColor(R.color.light));
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(8), dp(14), dp(8), 0);
         root.addView(t);
@@ -100,9 +117,9 @@ public class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTextSize(17);
         b.setStateListAnimator(null);
-        b.setTextColor(getColor(gold ? R.color.wine : R.color.cream));
+        b.setTextColor(getColor(gold ? R.color.dark : R.color.light));
         GradientDrawable g = new GradientDrawable();
-        if (gold) g.setColor(getColor(R.color.gold)); else { g.setColor(0); g.setStroke(dp(2), getColor(R.color.cream)); }
+        if (gold) g.setColor(getColor(R.color.accent)); else { g.setColor(0); g.setStroke(dp(2), getColor(R.color.light)); }
         g.setCornerRadius(dp(17));
         b.setBackground(g);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(54));
@@ -118,7 +135,7 @@ public class MainActivity extends Activity {
         List<String> lines = new ArrayList<>();
         for (ResolveInfo r : list) lines.add(r.loadLabel(pm) + " = " + r.activityInfo.packageName + "/" + r.activityInfo.name);
         Collections.sort(lines, String.CASE_INSENSITIVE_ORDER);
-        StringBuilder sb = new StringBuilder("Outline Icons app list:\n");
+        StringBuilder sb = new StringBuilder(getString(R.string.app_name) + " app list:\n");
         for (String l : lines) sb.append(l).append('\n');
         ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("apps", sb.toString()));
         Toast.makeText(this, lines.size() + " apps copied. Paste them to Claude.", Toast.LENGTH_LONG).show();

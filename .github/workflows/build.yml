@@ -28,19 +28,20 @@ jobs:
             grep -E "error:|What went wrong|FAILED|Exception|> " build.log | grep -v "^> Task" | head -40 | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           }
-          mkdir -p dist && cp app/build/outputs/apk/debug/app-debug.apk dist/sunset-icons.apk
+          mkdir -p dist && cp app/build/outputs/apk/wine/debug/app-wine-debug.apk dist/sunset-icons.apk
+          cp app/build/outputs/apk/forest/debug/app-forest-debug.apk dist/forest-icons.apk
       - uses: actions/upload-artifact@v4
         with:
           name: sunset-icons
-          path: dist/sunset-icons.apk
+          path: dist/
       - name: Publish download
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete sunset-icons --yes --cleanup-tag 2>/dev/null || true
-          gh release create sunset-icons dist/sunset-icons.apk --target "$GITHUB_SHA" --title "Outline Icons" --notes "Outlined icon pack, clock and Baghdad weather widgets for OnePlus. Install the APK and open it."
+          gh release create sunset-icons dist/*.apk --target "$GITHUB_SHA" --title "Outline Icons and Forest Icons" --notes "Icon packs with matching widgets and wallpaper for OnePlus. Install an APK and open it."
   screens:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[test]')
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30

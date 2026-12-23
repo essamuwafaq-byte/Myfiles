@@ -22,7 +22,7 @@ final class Weather {
 
     boolean ready;
     int now, tomorrow, nowIcon = R.drawable.w_sun, tomorrowIcon = R.drawable.w_sun;
-    boolean hasTomorrow;
+    boolean hasTomorrow, old;
     String label = "Tap to load";
     long at;
 
@@ -76,7 +76,8 @@ final class Weather {
             w.tomorrowIcon = icon(day.getJSONArray("weather_code").getInt(i), true);
             w.hasTomorrow = true;
         }
-        if (Math.abs(System.currentTimeMillis() - at) > OLD) w.label = "At " + baghdad("h:mm a").format(new Date(at));
+        w.old = Math.abs(System.currentTimeMillis() - at) > OLD;
+        if (w.old) w.label = "At " + baghdad("h:mm a").format(new Date(at));
         w.ready = true;
         return w;
     }

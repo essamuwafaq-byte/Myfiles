@@ -9,7 +9,7 @@ public class WeatherJob extends JobService {
     @Override public boolean onStartJob(JobParameters p) {
         new Thread(() -> {
             try { Weather.fetch(this); } catch (Exception e) { Log.w("OutlineWeather", "fetch failed", e); }
-            WeatherWidget.draw(this, null);
+            Theme.draw(this);
             jobFinished(p, false);
         }).start();
         return true;

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Outline Icons</string>
+    <color name="top">#B4405A</color>
+    <color name="bottom">#78233C</color>
+    <color name="light">#FFF1DC</color>
+    <color name="accent">#FFC465</color>
+    <color name="dark">#4A1426</color>
+    <!-- No-break spaces: the OnePlus launcher prints this name under the widget. -->
+    <string name="clock_widget">\u00A0</string>
+    <string name="weather_widget">\u00A0</string>
+</resources>

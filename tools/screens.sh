@@ -23,23 +23,23 @@ P
 }
 adb shell wm size 1080x2376; adb shell wm density 420
 adb shell settings put global window_animation_scale 0
-adb install -r dist/sunset-icons.apk
+adb install -r dist/forest-icons.apk
 adb shell setprop persist.sys.timezone Asia/Baghdad; adb root; sleep 3; adb shell setprop persist.sys.timezone Asia/Baghdad
 sleep 60
 adb shell settings put global hide_error_dialogs 1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
 for k in 1 2 3; do tap '^Wait\|' ; sleep 10; done
-adb shell am start -W -n com.essa.sunseticons/.MainActivity; sleep 10
+adb shell am start -W -n com.essa.foresticons/com.essa.sunseticons.MainActivity; sleep 10
 shot 1-app
 tap "Set the wallpaper"; sleep 6
 tap "Add the clock"; sleep 4; shot 2-pin; tap "^Add( to home screen| automatically)?\\|"; sleep 4
-adb shell am start -W -n com.essa.sunseticons/.MainActivity; sleep 3
+adb shell am start -W -n com.essa.foresticons/com.essa.sunseticons.MainActivity; sleep 3
 adb shell input swipe 700 1500 700 700 300; sleep 2; shot 1b-app
-tap "Add the weather"; sleep 4; tap "^Add( to home screen| automatically)?\\|"; sleep 4
+tap "Add weather"; sleep 4; shot 2b-permission; tap "^Allow\\|"; sleep 6; tap "^Add( to home screen| automatically)?\\|"; sleep 4
 adb shell input keyevent KEYCODE_HOME; sleep 6
 shot 3-home
 adb shell input swipe 950 1000 150 1000 200; sleep 3; shot 4-home2
-adb shell am force-stop com.essa.sunseticons; adb shell am start -W -n com.essa.sunseticons/.MainActivity; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 70; shot 5-minute-later
-adb shell dumpsys appwidget | grep -iE "sunseticons" | head -20 > screens/widgets.txt
-adb shell dumpsys jobscheduler com.essa.sunseticons | grep -iE "sunseticons|Periodic|satisfied" | head -20 > screens/jobs.txt
-adb logcat -d | grep -E "E AndroidRuntime|OutlineWeather|RemoteViews|AppWidgetHostView" | tail -60 > screens/log.txt
+adb shell am force-stop com.essa.foresticons; adb shell am start -W -n com.essa.foresticons/com.essa.sunseticons.MainActivity; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 70; shot 5-minute-later
+adb shell dumpsys appwidget | grep -iE "foresticons" | head -20 > screens/widgets.txt
+adb shell dumpsys jobscheduler com.essa.foresticons | grep -iE "foresticons|Periodic|satisfied" | head -20 > screens/jobs.txt
+adb logcat -d | grep -E "E AndroidRuntime|Forest|RemoteViews|AppWidgetHostView" | tail -60 > screens/log.txt
 exit 0

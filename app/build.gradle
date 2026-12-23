@@ -9,8 +9,18 @@ android {
         versionCode 10
         versionName '7.1'
     }
+    flavorDimensions 'theme'
+    productFlavors {
+        wine { dimension 'theme' }
+        forest { dimension 'theme'; applicationId 'com.essa.foresticons'; versionCode 1; versionName '1.0' }
+    }
     signingConfigs { debug { storeFile file('debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
     buildTypes { debug { minifyEnabled false; signingConfig signingConfigs.debug } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     aaptOptions { noCompress 'xml' }
+}
+
+dependencies {
+    // Counts steps on the phone itself, also while the app is closed.
+    forestImplementation 'com.google.android.gms:play-services-fitness:21.2.0'
 }
