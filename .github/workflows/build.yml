@@ -40,6 +40,7 @@ jobs:
           gh release delete sunset-icons --yes --cleanup-tag 2>/dev/null || true
           gh release create sunset-icons dist/sunset-icons.apk --target "$GITHUB_SHA" --title "Outline Icons" --notes "Outlined icon pack, clock and Baghdad weather widgets for OnePlus. Install the APK and open it."
   screens:
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
