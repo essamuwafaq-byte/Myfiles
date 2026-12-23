@@ -40,7 +40,7 @@ final class Steps {
     /** Subscribes (harmless when already subscribed), reads today's total and then runs done, always once. */
     static void read(Context c, Runnable done) {
         if (Build.VERSION.SDK_INT < 29 || !allowed(c) || GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(c,
-                LocalRecordingClient.LOCAL_RECORDING_CLIENT_STEPS_MIN_VERSION_CODE) != ConnectionResult.SUCCESS) {
+                LocalRecordingClient.LOCAL_RECORDING_CLIENT_MIN_VERSION_CODE) != ConnectionResult.SUCCESS) {
             Log.w(TAG, "not available, allowed=" + allowed(c));
             done.run();
             return;
