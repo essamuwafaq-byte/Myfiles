@@ -33,8 +33,13 @@ public class PillsWidget extends AppWidgetProvider {
     }
 
     static RemoteViews views(Context c, int widthDp) {
-        Weather w = Weather.saved(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_pills);
+        fill(c, v, widthDp);
+        return v;
+    }
+
+    static void fill(Context c, RemoteViews v, int widthDp) {
+        Weather w = Weather.saved(c);
         v.setImageViewResource(R.id.now_icon, w.nowIcon);
         v.setTextViewText(R.id.now_temp, w.ready ? w.now + "°" : "--°");
         v.setTextViewText(R.id.now_label, w.ready && w.old ? w.label.substring(3) : "Now");
@@ -49,7 +54,6 @@ public class PillsWidget extends AppWidgetProvider {
         for (int id : new int[] {R.id.now, R.id.tom, R.id.battery}) v.setOnClickPendingIntent(id, tap);
         v.setOnClickPendingIntent(R.id.steps_pill, Steps.allowed(c) ? tap
             : PendingIntent.getActivity(c, 4, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-        return v;
     }
 
     /** The same number as in the status bar. */
@@ -95,10 +99,16 @@ public class PillsWidget extends AppWidgetProvider {
 
     static void draw(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        for (int id : m.getAppWidgetIds(new ComponentName(c, PillsWidget.class))) {
+        for (Class<?> k : new Class<?>[] {PillsWidget.class, HomeWidget.class}) for (int id : m.getAppWidgetIds(new ComponentName(c, k))) {
             int w = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
-            m.updateAppWidget(id, views(c, w > 0 ? w : 360));
+            if (w <= 0) w = 360;
+            m.updateAppWidget(id, k == HomeWidget.class ? HomeWidget.views(c, w) : views(c, w));
         }
+    }
+
+    private static boolean placed(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        return m.getAppWidgetIds(new ComponentName(c, PillsWidget.class)).length + m.getAppWidgetIds(new ComponentName(c, HomeWidget.class)).length > 0;
     }
 
     /** Weather about every 30 minutes. Steps and battery every 5, and never by waking the phone up. */
@@ -117,7 +127,7 @@ public class PillsWidget extends AppWidgetProvider {
     /** Draws again and brings the 5-minute updates back, which are lost when the phone stops the app. */
     static void restart(Context context) {
         Context c = context.getApplicationContext();
-        if (AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, PillsWidget.class)).length == 0) return;
+        if (!placed(c)) return;
         draw(c);
         tick(c);
         Steps.read(c, () -> draw(c));
@@ -148,6 +158,7 @@ public class PillsWidget extends AppWidgetProvider {
     }
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { draw(c); }
     @Override public void onDisabled(Context c) {
+        if (placed(c)) return;
         c.getSystemService(JobScheduler.class).cancel(JOB);
         c.getSystemService(AlarmManager.class).cancel(send(c, TICK, 5));
     }

@@ -16,12 +16,15 @@ import android.widget.RemoteViews;
 public class TilesWidget extends AppWidgetProvider {
     static RemoteViews views(Context c) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_tiles);
+        fill(c, v);
+        return v;
+    }
+    static void fill(Context c, RemoteViews v) {
         float size = digits(c);
         v.setTextViewTextSize(R.id.hours, TypedValue.COMPLEX_UNIT_PX, size);
         v.setTextViewTextSize(R.id.minutes, TypedValue.COMPLEX_UNIT_PX, size);
         Intent i = new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         v.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(c, 1, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-        return v;
     }
     /** The text size at which two digits of the phone's own font stand 56dp apart, like the tiles. */
     private static float digits(Context c) {

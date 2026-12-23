@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="bottom" android:paddingStart="1dp" android:paddingEnd="1dp">
+    <LinearLayout android:id="@+id/root" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="24dp"
+        android:orientation="vertical" android:gravity="center_horizontal" android:clipChildren="false">
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:clipChildren="false">
+        <FrameLayout android:layout_width="104dp" android:layout_height="84dp">
+            <ImageView android:layout_width="48dp" android:layout_height="84dp" android:background="@drawable/tile_dark" android:contentDescription="@null" />
+            <ImageView android:layout_width="48dp" android:layout_height="84dp" android:background="@drawable/tile_dark" android:contentDescription="@null" android:layout_gravity="end" />
+            <TextClock android:id="@+id/hours" android:layout_width="150dp" android:layout_height="match_parent" android:layout_gravity="center"
+                android:format12Hour="hh" android:format24Hour="HH" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"
+                android:textSize="54dp" android:letterSpacing="0.45" android:textColor="@color/light" android:gravity="center"
+                android:includeFontPadding="false" android:maxLines="1" />
+        </FrameLayout>
+        <FrameLayout android:layout_width="104dp" android:layout_height="84dp" android:layout_marginStart="8dp">
+            <ImageView android:layout_width="48dp" android:layout_height="84dp" android:background="@drawable/tile_accent" android:contentDescription="@null" />
+            <ImageView android:layout_width="48dp" android:layout_height="84dp" android:background="@drawable/tile_accent" android:contentDescription="@null" android:layout_gravity="end" />
+            <TextClock android:id="@+id/minutes" android:layout_width="150dp" android:layout_height="match_parent" android:layout_gravity="center"
+                android:format12Hour="mm" android:format24Hour="mm" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"
+                android:textSize="54dp" android:letterSpacing="0.45" android:textColor="@color/dark" android:gravity="center"
+                android:includeFontPadding="false" android:maxLines="1" />
+        </FrameLayout>
+    </LinearLayout>
+    <TextClock android:id="@+id/date" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+        android:format12Hour="EEEE d MMMM" android:format24Hour="EEEE d MMMM" android:fontFamily="sans-serif-medium"
+        android:textColor="@color/light" android:textSize="17dp" android:gravity="center" android:includeFontPadding="false" android:maxLines="1" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="52dp" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/now" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/pill_accent" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="15dp" android:paddingEnd="16dp">
+            <ImageView android:id="@+id/now_icon" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="7dp" android:src="@drawable/w_moon" android:contentDescription="@null" />
+            <TextView android:id="@+id/now_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--°" android:textColor="@color/dark" android:textSize="21dp" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1" />
+            <TextView android:id="@+id/now_label" android:layout_width="0dp" android:layout_weight="1" android:gravity="end" android:layout_height="wrap_content" android:text="Now" android:textColor="@color/dark" android:textSize="14dp" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1" android:layout_marginStart="4dp" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/tom" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="12dp" android:background="@drawable/pill_light" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="15dp" android:paddingEnd="16dp">
+            <ImageView android:id="@+id/tom_icon" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="7dp" android:src="@drawable/w_sun" android:contentDescription="@null" />
+            <TextView android:id="@+id/tom_temp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--°" android:textColor="@color/dark" android:textSize="21dp" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1" />
+            <TextView android:id="@+id/tom_label" android:layout_width="0dp" android:layout_weight="1" android:gravity="end" android:layout_height="wrap_content" android:text="Tomorrow" android:textColor="@color/dark" android:textSize="14dp" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1" android:layout_marginStart="4dp" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="12dp" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/steps_pill" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/pill_dark" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="15dp" android:paddingEnd="16dp">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="7dp" android:src="@drawable/w_steps" android:contentDescription="Steps" />
+            <TextView android:id="@+id/steps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="@color/light" android:textSize="20dp" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1" />
+        </LinearLayout>
+        <ImageView android:id="@+id/battery" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="12dp" android:scaleType="fitXY" android:background="@drawable/pill_dark" android:contentDescription="Battery" />
+    </LinearLayout>
+</LinearLayout>

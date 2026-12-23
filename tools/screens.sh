@@ -31,10 +31,7 @@ for k in 1 2 3; do tap '^Wait\|' ; sleep 10; done
 adb shell am start -W -n com.essa.foresticons/com.essa.sunseticons.MainActivity; sleep 10
 shot 1-app
 tap "Set the wallpaper"; sleep 6
-tap "Add the clock"; sleep 4; shot 2-pin; tap "^Add( to home screen| automatically)?\\|"; sleep 4
-adb shell am start -W -n com.essa.foresticons/com.essa.sunseticons.MainActivity; sleep 3
-adb shell input swipe 700 1500 700 700 300; sleep 2; shot 1b-app
-tap "Add weather"; sleep 4; shot 2b-permission; tap "^Allow\\|"; sleep 6; tap "^Add( to home screen| automatically)?\\|"; sleep 4
+tap "Add the widget"; sleep 4; shot 2b-permission; tap "^Allow\\|"; sleep 6; shot 2-pin; tap "^Add( to home screen| automatically)?\\|"; sleep 4
 adb shell input keyevent KEYCODE_HOME; sleep 6
 shot 3-home
 adb shell input swipe 950 1000 150 1000 200; sleep 3; shot 4-home2

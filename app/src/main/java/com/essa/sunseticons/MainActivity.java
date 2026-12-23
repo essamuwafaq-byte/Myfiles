@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
                 else { waiting = widget; requestPermissions(new String[] {need}, 1); }
             });
         }
-        text("4. For the icons, long-press your home screen, then Wallpapers & style > Icons > " + getString(R.string.app_name) + ".");
+        text((Theme.WIDGETS.length + 2) + ". For the icons, long-press your home screen, then Wallpapers & style > Icons > " + getString(R.string.app_name) + ".");
         button("Copy my app list", false, this::copyApps);
         text("If an app has no matching icon, tap this and paste the list to Claude.\nWeather data by Open-Meteo.com");
         setContentView(scroll);
