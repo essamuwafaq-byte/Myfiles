@@ -9,6 +9,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -41,8 +42,7 @@ public class PillsWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.tom_temp, w.hasTomorrow ? w.tomorrow + "°" : "--°");
         int steps = Steps.today(c);
         v.setTextViewText(R.id.steps, steps >= 0 ? String.format(Locale.US, "%,d", steps) : Steps.allowed(c) ? "--" : "Allow");
-        int level = c.getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
-        level = Math.max(0, Math.min(100, level));
+        int level = level(c);
         v.setImageViewBitmap(R.id.battery, battery(c, level, Math.max(110, (widthDp - 12) / 2)));
         v.setContentDescription(R.id.battery, "Battery " + level + "%");
         PendingIntent tap = send(c, REFRESH, 3);
@@ -50,6 +50,15 @@ public class PillsWidget extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.steps_pill, Steps.allowed(c) ? tap
             : PendingIntent.getActivity(c, 4, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         return v;
+    }
+
+    /** The same number as in the status bar. */
+    private static int level(Context c) {
+        Intent i = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        int now = i == null ? -1 : i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), full = i == null ? 0 : i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+        if (now < 0 || full <= 0) now = c.getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        else now = Math.round(now * 100f / full);
+        return Math.max(0, Math.min(100, now));
     }
 
     /** Drawn as a picture, so the bolt and the number change color exactly where the fill crosses them. */
