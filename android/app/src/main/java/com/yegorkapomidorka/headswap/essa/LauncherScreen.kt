@@ -125,6 +125,8 @@ class LauncherScreen(
     private var controller: MediaController? = null
     private var lastArt: Bitmap? = null
     private var lastMinute = -1L
+    private lateinit var phoneTemp: TextView
+    private var lastTempAt = 0L
     private var shownSecond = -1L
     private var shownAa: Boolean? = null
     private var durationMs = 0L
@@ -305,7 +307,7 @@ class LauncherScreen(
             background = card(SURFACE, 24f)
             setPadding(dp(30), 0, dp(30), 0)
         }
-        barTime = label("", 54f, TEXT, "sans-serif-thin")
+        barTime = label("", 54f, TEXT, "sans-serif")
         bar.addView(barTime, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(24) })
         barDate = label("", 18f, MUTED_HI)
         bar.addView(barDate, LinearLayout.LayoutParams(0, -2, 1f))
@@ -336,34 +338,38 @@ class LauncherScreen(
         top.addView(artBox, LinearLayout.LayoutParams(dp(248), dp(248)).apply { rightMargin = dp(40) })
 
         val info = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        status = label("NOTHING PLAYING", 15f, accent).apply { letterSpacing = 0.2f }
+        status = label("NOTHING PLAYING", 16f, accent, "sans-serif-medium").apply { letterSpacing = 0.15f }
         info.addView(status)
-        title = label("Play music on your phone", 56f, TEXT, "sans-serif-medium").apply { letterSpacing = -0.02f }
+        title = label("Play music on your phone", 62f, TEXT, "sans-serif-medium").apply { letterSpacing = -0.02f }
         info.addView(title, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
-        artist = label("", 24f, MUTED_HI)
+        artist = label("", 27f, MUTED_HI)
         info.addView(artist, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
-        lyric = label("", 20f, LYRIC).apply {
+        lyric = label("", 24f, LYRIC).apply {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
+            // строка лирики целиком: до трёх строк, без многоточия
+            maxLines = 3
+            ellipsize = null
+            setLineSpacing(0f, 0.95f)
             visibility = View.GONE
         }
         info.addView(lyric, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         val controls = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        controls.addView(iconButton(IconView.PREV, TEXT, BUTTON, 60, 30f) { mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) },
-            LinearLayout.LayoutParams(dp(60), dp(60)).apply { rightMargin = dp(16) })
+        controls.addView(iconButton(IconView.PREV, TEXT, BUTTON, 68, 34f) { mediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) },
+            LinearLayout.LayoutParams(dp(68), dp(68)).apply { rightMargin = dp(16) })
         val play = FrameLayout(context)
-        tappable(play, TEXT, 38f) { mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
+        tappable(play, TEXT, 44f) { mediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) }
         playIcon = IconView(context, IconView.PLAY, BG)
-        play.addView(playIcon, FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER))
-        controls.addView(play, LinearLayout.LayoutParams(dp(76), dp(76)).apply { rightMargin = dp(16) })
-        controls.addView(iconButton(IconView.NEXT, TEXT, BUTTON, 60, 30f) { mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) },
-            LinearLayout.LayoutParams(dp(60), dp(60)).apply { rightMargin = dp(20) })
+        play.addView(playIcon, FrameLayout.LayoutParams(dp(34), dp(34), Gravity.CENTER))
+        controls.addView(play, LinearLayout.LayoutParams(dp(88), dp(88)).apply { rightMargin = dp(16) })
+        controls.addView(iconButton(IconView.NEXT, TEXT, BUTTON, 68, 34f) { mediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) },
+            LinearLayout.LayoutParams(dp(68), dp(68)).apply { rightMargin = dp(20) })
         controls.addView(View(context).apply { setBackgroundColor(LINE) }, LinearLayout.LayoutParams(dp(1), dp(44)).apply { rightMargin = dp(20) })
-        controls.addView(iconButton(IconView.MIC, accent, BUTTON, 52, 26f) { openSearch(listen = true) },
-            LinearLayout.LayoutParams(dp(52), dp(52)).apply { rightMargin = dp(12) })
-        controls.addView(iconButton(IconView.SEARCH, TEXT, BUTTON, 52, 26f) { openSearch(listen = false) },
-            LinearLayout.LayoutParams(dp(52), dp(52)).apply { rightMargin = dp(12) })
-        controls.addView(iconButton(IconView.QUEUE, TEXT, BUTTON, 52, 26f) { openQueue() },
-            LinearLayout.LayoutParams(dp(52), dp(52)))
+        controls.addView(iconButton(IconView.MIC, accent, BUTTON, 60, 30f) { openSearch(listen = true) },
+            LinearLayout.LayoutParams(dp(60), dp(60)).apply { rightMargin = dp(12) })
+        controls.addView(iconButton(IconView.SEARCH, TEXT, BUTTON, 60, 30f) { openSearch(listen = false) },
+            LinearLayout.LayoutParams(dp(60), dp(60)).apply { rightMargin = dp(12) })
+        controls.addView(iconButton(IconView.QUEUE, TEXT, BUTTON, 60, 30f) { openQueue() },
+            LinearLayout.LayoutParams(dp(60), dp(60)))
         info.addView(controls, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(24) })
         top.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
         playerCard.addView(top)
@@ -372,8 +378,8 @@ class LauncherScreen(
         progress.onSeek = { f -> seekTo(f) }
         playerCard.addView(progress, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(21); bottomMargin = dp(-13) })
         val times = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        timeAt = label("", 15f, MUTED)
-        timeLeft = label("", 15f, MUTED).apply { gravity = Gravity.END }
+        timeAt = label("", 18f, MUTED_HI)
+        timeLeft = label("", 18f, MUTED_HI).apply { gravity = Gravity.END }
         times.addView(timeAt, LinearLayout.LayoutParams(0, -2, 1f))
         times.addView(timeLeft, LinearLayout.LayoutParams(0, -2, 1f))
         playerCard.addView(times, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
@@ -388,8 +394,8 @@ class LauncherScreen(
             setPadding(dp(20), dp(32), dp(20), dp(20))
         }
         clockFace = FrameLayout(context)
-        col.addView(clockFace, LinearLayout.LayoutParams(-1, dp(280)))
-        date = label("", 26f, MUTED_HI).apply { gravity = Gravity.CENTER }
+        col.addView(clockFace, LinearLayout.LayoutParams(-1, dp(230)))
+        date = label("", 30f, MUTED_HI).apply { gravity = Gravity.CENTER }
         col.addView(date, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
         col.addView(View(context), LinearLayout.LayoutParams(1, 0, 1f))
         // погода
@@ -399,17 +405,24 @@ class LauncherScreen(
             visibility = View.INVISIBLE
         }
         weatherIcon = IconView(context, IconView.W_SUN, 0xFFF2C66D.toInt())
-        wx.addView(weatherIcon, LinearLayout.LayoutParams(dp(72), dp(72)).apply { rightMargin = dp(16) })
-        weatherTemp = label("", 60f, TEXT, "sans-serif-light")
+        wx.addView(weatherIcon, LinearLayout.LayoutParams(dp(80), dp(80)).apply { rightMargin = dp(14) })
+        weatherTemp = label("", 76f, TEXT, "sans-serif-medium")
         wx.addView(weatherTemp, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(18) })
         val wcol = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        weatherText = label("", 21f, TEXT)
+        weatherText = label("", 22f, TEXT, "sans-serif-medium")
         wcol.addView(weatherText)
-        weatherHl = label("", 18f, MUTED)
+        weatherHl = label("", 18f, MUTED_HI)
         wcol.addView(weatherHl, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(4) })
         wx.addView(wcol)
         weatherRow = wx
-        col.addView(wx, LinearLayout.LayoutParams(-1, dp(96)).apply { bottomMargin = dp(16) })
+        col.addView(wx, LinearLayout.LayoutParams(-1, dp(100)).apply { bottomMargin = dp(10) })
+        // температура телефона
+        val pt = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        pt.addView(label("PHONE", 16f, MUTED, "sans-serif-medium").apply { letterSpacing = 0.12f },
+            LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(14) })
+        phoneTemp = label("", 40f, TEXT, "sans-serif-medium")
+        pt.addView(phoneTemp)
+        col.addView(pt, LinearLayout.LayoutParams(-1, dp(56)).apply { bottomMargin = dp(10) })
         if (false) {
             col.addView(label("GO WITH WAZE", 13f, MUTED).apply { letterSpacing = 0.15f },
                 LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8); leftMargin = dp(4) })
@@ -426,9 +439,9 @@ class LauncherScreen(
         tappable(chip, BUTTON, 18f) { openAa() }
         aaDot = View(context)
         chip.addView(aaDot, LinearLayout.LayoutParams(dp(10), dp(10)).apply { rightMargin = dp(12) })
-        aaState = label("", 16f, MUTED_HI)
+        aaState = label("", 17f, MUTED_HI)
         chip.addView(aaState, LinearLayout.LayoutParams(0, -2, 1f))
-        col.addView(chip, LinearLayout.LayoutParams(-1, dp(56)))
+        col.addView(chip, LinearLayout.LayoutParams(-1, dp(60)))
         buildClockFace()
         return col
     }
@@ -455,13 +468,13 @@ class LauncherScreen(
         clockFace.removeAllViews()
         when (prefs.getString(EssaLauncher.KEY_CLOCK_STYLE, CLOCK_DIGITAL)) {
             CLOCK_ANALOG -> clockFace.addView(AnalogClock(context), FrameLayout.LayoutParams(dp(320), dp(320), Gravity.CENTER))
-            CLOCK_MINIMAL -> clockFace.addView(label("", 136f, TEXT, "sans-serif-thin").apply {
+            CLOCK_MINIMAL -> clockFace.addView(label("", 140f, TEXT, "sans-serif-medium").apply {
                 maxLines = 2
                 gravity = Gravity.CENTER
                 setLineSpacing(0f, 0.85f)
                 tag = CLOCK_MINIMAL
             }, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
-            else -> clockFace.addView(label("", 150f, TEXT, "sans-serif-thin").apply {
+            else -> clockFace.addView(label("", 156f, TEXT, "sans-serif-medium").apply {
                 gravity = Gravity.CENTER
                 letterSpacing = -0.03f
                 tag = CLOCK_DIGITAL
@@ -598,7 +611,7 @@ class LauncherScreen(
             showToast("Waze card hidden until the next trip")
         }
         close.addView(IconView(context, IconView.CLOSE, TEXT), FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER))
-        bottom.addView(close, LinearLayout.LayoutParams(dp(60), dp(60)))
+        bottom.addView(close, LinearLayout.LayoutParams(dp(68), dp(68)))
         col.addView(bottom)
         box.addView(col, FrameLayout.LayoutParams(-1, -1))
         return box
@@ -716,7 +729,7 @@ class LauncherScreen(
                 applyAccent()
                 rebuildSettings()
             }
-            accentRow.addView(sw, LinearLayout.LayoutParams(dp(52), dp(52)).apply { leftMargin = dp(16) })
+            accentRow.addView(sw, LinearLayout.LayoutParams(dp(60), dp(60)).apply { leftMargin = dp(16) })
         }
         rows.addView(accentRow, LinearLayout.LayoutParams(-1, dp(84)))
         val scroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false }
@@ -829,8 +842,8 @@ class LauncherScreen(
             isClickable = true
         }
         val head = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(iconButton(IconView.BACK, TEXT, BUTTON, 60, 30f) { closeOverlay() },
-            LinearLayout.LayoutParams(dp(60), dp(60)).apply { rightMargin = dp(20) })
+        head.addView(iconButton(IconView.BACK, TEXT, BUTTON, 68, 34f) { closeOverlay() },
+            LinearLayout.LayoutParams(dp(68), dp(68)).apply { rightMargin = dp(20) })
         head.addView(label(titleText, 30f, TEXT, "sans-serif-medium"), LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(24) })
         box.addView(head, LinearLayout.LayoutParams(-1, dp(64)))
         return box to head
@@ -848,7 +861,7 @@ class LauncherScreen(
         }
         queryView = field
         head.addView(field, LinearLayout.LayoutParams(0, dp(60), 1f).apply { rightMargin = dp(12) })
-        head.addView(iconButton(IconView.MIC, BG, accent, 60, 30f) { startListening() }, LinearLayout.LayoutParams(dp(60), dp(60)))
+        head.addView(iconButton(IconView.MIC, BG, accent, 60, 30f) { startListening() }, LinearLayout.LayoutParams(dp(68), dp(68)))
         val chips = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         for (q in QUICK) chips.addView(pill(q) { playSearch(q) }, LinearLayout.LayoutParams(-2, dp(56)).apply { rightMargin = dp(12) })
         box.addView(chips, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
@@ -1169,6 +1182,23 @@ class LauncherScreen(
         }
     }
 
+    /** Температура батареи телефона: липкий ACTION_BATTERY_CHANGED, без приёмника. */
+    private fun showPhoneTemp() {
+        val b = try {
+            context.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        } catch (_: Exception) { null }
+        val t10 = b?.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
+        if (t10 == Int.MIN_VALUE) { phoneTemp.text = "—"; return }
+        val c = t10 / 10
+        val s = "$c°C"
+        if (phoneTemp.text.toString() != s) phoneTemp.text = s
+        phoneTemp.setTextColor(when {
+            c >= 45 -> 0xFFFF6B5E.toInt()
+            c >= 40 -> 0xFFF2C66D.toInt()
+            else -> TEXT
+        })
+    }
+
     private fun onTick() {
         val now = System.currentTimeMillis()
         val minute = now / 60_000
@@ -1192,6 +1222,10 @@ class LauncherScreen(
             lastWeatherMinute = minute
             showWeather()
             Weather.refresh(context) { showWeather() }
+        }
+        if (now - lastTempAt >= 15_000) {
+            lastTempAt = now
+            showPhoneTemp()
         }
         val ready = actions.aaReady
         if (ready != shownAa) {
@@ -1219,7 +1253,8 @@ class LauncherScreen(
 
     private fun label(s: String, sizeDp: Float, color: Int, family: String? = null) = TextView(context).apply {
         text = s
-        setTextSize(TypedValue.COMPLEX_UNIT_DIP, sizeDp)
+        // ГУ 10" при 1920x720: мелкий текст не читается с водительского места
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (sizeDp < 40f) sizeDp * 1.3f else sizeDp)
         setTextColor(color)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
@@ -1373,7 +1408,7 @@ class LauncherScreen(
         const val RIGHT_MAP = "map"
         const val RIGHT_CLOCK = "clock"
         /** ширина карточки часов (dp макета 1920x720): часы крупно, плеер всё ещё главный */
-        const val CLOCK_W = 500
+        const val CLOCK_W = 540
         const val PULSE_MS = 200L
         val PULSE_A = 0xFF0D0E10.toInt()
         val PULSE_B = 0xFF0E0F11.toInt()
