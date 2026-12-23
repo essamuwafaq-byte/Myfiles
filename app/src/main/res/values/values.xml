@@ -3,6 +3,7 @@
     <color name="cream">#FFF1DC</color>
     <color name="gold">#FFC465</color>
     <color name="wine">#4A1426</color>
-    <string name="clock_widget">Outline clock</string>
-    <string name="weather_widget">Baghdad weather</string>
+    <!-- No-break spaces: the OnePlus launcher prints this name under the widget. -->
+    <string name="clock_widget">\u00A0</string>
+    <string name="weather_widget">\u00A0</string>
 </resources>
