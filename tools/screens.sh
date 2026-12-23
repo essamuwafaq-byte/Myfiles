@@ -5,7 +5,7 @@ mkdir -p screens
 shot() { adb exec-out screencap -p > screens/$1.png; }
 # Taps the first button whose text or description matches $1.
 tap() {
-  for n in 1 2 3 4 5; do
+  for n in 1 2 3; do
     adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml screens/u.xml >/dev/null 2>&1
     P=$(python3 - "$1" <<'P'
 import re,sys
@@ -25,7 +25,9 @@ adb shell wm size 1080x2376; adb shell wm density 420
 adb shell settings put global window_animation_scale 0
 adb install -r dist/sunset-icons.apk
 adb shell setprop persist.sys.timezone Asia/Baghdad; adb root; sleep 3; adb shell setprop persist.sys.timezone Asia/Baghdad
-sleep 15
+sleep 60
+adb shell settings put global hide_error_dialogs 1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+for k in 1 2 3; do tap '^Wait\|' ; sleep 10; done
 adb shell am start -W -n com.essa.sunseticons/.MainActivity; sleep 10
 shot 1-app
 tap "Set the wallpaper"; sleep 6
