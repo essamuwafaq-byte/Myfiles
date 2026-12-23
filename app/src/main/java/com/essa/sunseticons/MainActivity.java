@@ -45,9 +45,9 @@ public class MainActivity extends Activity {
 
         FrameLayout clock = new FrameLayout(this);
         clock.addView(ClockWidget.views(this).apply(this, clock));
-        root.addView(clock, new LinearLayout.LayoutParams(-1, dp(215)));
+        root.addView(clock, new LinearLayout.LayoutParams(-1, dp(168)));
         weather = new FrameLayout(this);
-        root.addView(weather, new LinearLayout.LayoutParams(-1, dp(150)));
+        root.addView(weather, new LinearLayout.LayoutParams(-1, dp(124)));
         showWeather();
 
         button("1. Set the wallpaper", true, () -> {

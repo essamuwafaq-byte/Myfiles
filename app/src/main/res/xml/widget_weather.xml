@@ -3,4 +3,4 @@
     android:minWidth="320dp" android:minHeight="60dp" android:targetCellWidth="5" android:targetCellHeight="2"
     android:minResizeWidth="180dp" android:minResizeHeight="50dp" android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000" android:widgetCategory="home_screen"
-    android:initialLayout="@layout/widget_weather" android:previewLayout="@layout/widget_weather" android:previewImage="@drawable/preview_weather" />
+    android:initialLayout="@layout/widget_weather" android:previewImage="@drawable/preview_weather" />

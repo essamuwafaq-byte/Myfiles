@@ -3,4 +3,4 @@
     android:minWidth="320dp" android:minHeight="150dp" android:targetCellWidth="5" android:targetCellHeight="3"
     android:minResizeWidth="180dp" android:minResizeHeight="50dp" android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0" android:widgetCategory="home_screen"
-    android:initialLayout="@layout/widget_clock" android:previewLayout="@layout/widget_clock" android:previewImage="@drawable/preview_clock" />
+    android:initialLayout="@layout/widget_clock" android:previewImage="@drawable/preview_clock" />
