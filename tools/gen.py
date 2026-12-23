@@ -1,9 +1,11 @@
-# Builds the Glass Icons pack (formerly Red / Space / Ocean / Sunset Icons) from tools/apps.txt (the list copied by the app's "Copy my app list" button).
+# Builds the Outline Icons pack (formerly Glass / Red / Space / Ocean / Sunset Icons) from tools/apps.txt (the list copied by the app's "Copy my app list" button).
 import cairosvg, os, re, sys, hashlib
 R = sys.argv[1]
 res = os.path.join(R, "app/src/main/res")
 os.makedirs(res + "/drawable-nodpi", exist_ok=True); os.makedirs(res + "/xml", exist_ok=True); os.makedirs(R + "/app/src/main/assets", exist_ok=True)
-C = {"glass":("#000000","#FFFFFF")}
+C = {"line":(None,"#FFF1DC"), "gold":("#FFC465","#4A1426")}
+# These sit in the dock, so they are filled gold. Everything else is outlined.
+DOCK = {"com.truecaller","com.whatsapp","com.brave.browser","app.morphe.android.youtube"}
 ORDER = list(C)
 G = {
 "youtube":"M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9l5 3-5 3z",
@@ -106,7 +108,7 @@ RULES = [
 ("tcl home","home"),("tosot","home"),("ezviz","cctv"),("ir remote","remote"),("alwatani","wifi"),("zain iraq","wifi"),("asiacell","wifi"),
 ("swiftkey","keyboard"),("rar","box"),("bittorrent","download"),("downloader","download"),("apkmirror","download"),("f-droid","box"),
 ("morphe","tool"),("microg","tool"),("os updater","upload"),("cpu-z","cpu"),("clone phone","swap"),("community","chat"),
-("zen space","moon"),("merge pdf","doc"),("open launcher","home"),("sunset icons","sparkle"),("ocean icons","sparkle"),("space icons","sparkle"),("red icons","sparkle"),("glass icons","sparkle"),("365scores","chart"),("teami","gamepad"),
+("zen space","moon"),("merge pdf","doc"),("open launcher","home"),("sunset icons","sparkle"),("ocean icons","sparkle"),("space icons","sparkle"),("red icons","sparkle"),("glass icons","sparkle"),("outline icons","sparkle"),("365scores","chart"),("teami","gamepad"),
 ("gudea","shield"),("aynIQ".lower(),"shield"),("fluxer","bolt"),("orrin","sparkle"),
 ]
 def glyph_for(label):
@@ -117,14 +119,17 @@ def glyph_for(label):
             continue
         if k in l: return g
     return None
-def color_for(label):
-    return ORDER[int(hashlib.md5(label.encode()).hexdigest(), 16) % len(ORDER)]
+def color_for(comp):
+    return "gold" if comp.split("/")[0] in DOCK else "line"
+def tile(bg):
+    if bg: return f'<rect x="8" y="8" width="496" height="496" rx="158" fill="{bg}"/>'
+    return '<rect x="18" y="18" width="476" height="476" rx="150" fill="none" stroke="#FFF1DC" stroke-width="20"/>'
 def svg_glyph(bg, ink, path):
-    s = 512/24*0.52; off = 256 - 12*s
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><circle cx="256" cy="256" r="250" fill="{bg}" fill-opacity="0.35" stroke="#FFFFFF" stroke-width="4"/><g transform="translate({off},{off}) scale({s})"><path d="{path}" fill="none" stroke="{ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'
+    s = 512/24*0.5; off = 256 - 12*s
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">{tile(bg)}<g transform="translate({off},{off}) scale({s})"><path d="{path}" fill="none" stroke="{ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g></svg>'
 def svg_letter(bg, ink, txt):
     size = 250 if len(txt) == 1 else 200
-    return f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><circle cx="256" cy="256" r="250" fill="{bg}" fill-opacity="0.35" stroke="#FFFFFF" stroke-width="4"/><text x="256" y="256" dy="0.35em" text-anchor="middle" font-family="Inter" font-weight="700" font-size="{size}" fill="{ink}">{txt}</text></svg>'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">{tile(bg)}<text x="256" y="256" dy="0.35em" text-anchor="middle" font-family="Inter" font-weight="700" font-size="{size}" fill="{ink}">{txt}</text></svg>'
 apps = []
 for line in open(os.path.join(R, "tools/apps.txt"), encoding="utf-8"):
     if " = " not in line: continue
@@ -133,7 +138,7 @@ for line in open(os.path.join(R, "tools/apps.txt"), encoding="utf-8"):
 items, made = [], {}
 for label, comp in apps:
     g = glyph_for(label)
-    col = color_for(label)
+    col = color_for(comp)
     if g:
         key = f"g_{g}_{col}"
         if key not in made: made[key] = svg_glyph(*C[col], G[g])
@@ -144,14 +149,14 @@ for label, comp in apps:
         if key not in made: made[key] = svg_letter(*C[col], txt)
     items.append((key, comp, label))
 for key, svg in made.items():
-    cairosvg.svg2png(bytestring=svg.encode(), write_to=f"{res}/drawable-nodpi/{key}.png", output_width=192, output_height=192)
+    cairosvg.svg2png(bytestring=svg.encode(), write_to=f"{res}/drawable-nodpi/{key}.png", output_width=288, output_height=288)
 xml = ['<?xml version="1.0" encoding="utf-8"?>', '<resources>']
 for key, comp, label in items:
     xml.append(f'  <item component="ComponentInfo{{{comp}}}" drawable="{key}" />')
 xml.append('</resources>')
 x = "\n".join(xml) + "\n"
 open(f"{res}/xml/appfilter.xml","w").write(x); open(R + "/app/src/main/assets/appfilter.xml","w").write(x)
-dr = ['<?xml version="1.0" encoding="utf-8"?>','<resources>','  <version>1</version>','  <category title="Red" />'] + [f'  <item drawable="{k}" />' for k in sorted(made)] + ['</resources>']
+dr = ['<?xml version="1.0" encoding="utf-8"?>','<resources>','  <version>1</version>','  <category title="Outline" />'] + [f'  <item drawable="{k}" />' for k in sorted(made)] + ['</resources>']
 open(f"{res}/xml/drawable.xml","w").write("\n".join(dr)+"\n")
 open(os.path.join(R, "tools/preview_list.txt"), "w").write("\n".join(f"{k}\t{l}" for k, c, l in items))
 print(len(items), "apps,", len(made), "icon images,", sum(1 for k,_,_ in items if k.startswith("l_")), "letter icons")

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cream">#FFF1DC</color>
+    <color name="gold">#FFC465</color>
+    <color name="wine">#4A1426</color>
+    <string name="clock_widget">Outline clock</string>
+    <string name="weather_widget">Baghdad weather</string>
+</resources>

@@ -1,157 +1,157 @@
-g_chart_glass	365Scores
-g_car_glass	AAEnabler
-g_wifi_glass	alwatani
-g_bag_glass	Amazon Shopping
-g_download_glass	APKMirror Installer (beta)
-g_wifi_glass	Asiacell
-g_shield_glass	AynIQ عين العراق
-g_car_glass	Baly
-g_bag_glass	Best Buy
-g_download_glass	BitTorrent
-g_pill_glass	BNF
-g_bed_glass	Booking.com
-g_brave_glass	Brave
-g_dollar_glass	BudgetIt
-g_calculator_glass	Calculator
-g_calculator_glass	Calculator
-g_calendar_glass	Calendar
-g_camera_glass	Camera
-g_palette_glass	Canva
-g_car_glass	Car Player
-g_chatgpt_glass	ChatGPT
-g_chrome_glass	Chrome
-g_tv_glass	CinemaHome
-g_claude_glass	Claude
-g_clock_glass	Clock
-g_phone_glass	Clone Phone
-g_chat_glass	Community
-g_compass_glass	Compass
-g_person_glass	Contacts
-g_cpu_glass	CPU-Z
-g_chat_glass	DeepSeek
-g_bag_glass	Defacto
-g_discord_glass	Discord
-g_doc_glass	Docs
-g_doc_glass	Documents
-g_download_glass	Downloader
-g_folder_glass	Drive
-g_bag_glass	Elryan
-g_cctv_glass	EZVIZ
-g_box_glass	F-Droid
-g_facebook_glass	Facebook
-g_folder_glass	Files
-g_pin_glass	Find Hub
-g_dots_glass	Fitbit
-g_plane_glass	Flightradar24
-g_bolt_glass	Fluxer
-g_gamepad_glass	G2A
-g_gamepad_glass	Game Assistant
-g_sparkle_glass	Gemini
-g_mail_glass	Gmail
-g_google_glass	Google
-g_google_glass	Google One
-g_tv_glass	Google TV
-g_shield_glass	gudea
-g_car_glass	Headswap
-g_home_glass	Home
-g_instagram_glass	Instagram
-g_globe_glass	Internet
-g_tv_glass	IPTV Smarters Pro
-g_tv_glass	IPVIO Stream
-g_remote_glass	IR Remote
-g_video_glass	Iraqi Cinema
-g_bag_glass	Jum3a
-g_lens_glass	Lens
-g_image_glass	Lightroom
-g_linkedin_glass	LinkedIn
-g_pin_glass	Maps
-g_pill_glass	Medscape
-g_video_glass	Meet
-g_bag_glass	Mercato
-g_card_glass	Mercato Smart Agent
-g_doc_glass	Merge PDFs
-g_chat_glass	Messages
-g_messenger_glass	Messenger
-g_tool_glass	MicroG RE
-g_sheet_glass	Microsoft Excel
-g_keyboard_glass	Microsoft SwiftKey Keyboard
-g_sparkle_glass	Mind Pilot
-g_sparkle_glass	Mind Space
-g_bag_glass	Miswag
-g_tool_glass	Morphe
-g_tool_glass	Morphe Helper
-g_tv_glass	mtivi
-g_folder_glass	My Files
-g_folder_glass	My Files
-g_tv_glass	Netflix
-g_note_glass	Notes
-g_tv_glass	Nuvio + IPTV
-g_tv_glass	Nyx Player
-g_bag_glass	O3 Ozoon
-g_home_glass	Open Launcher
-g_bag_glass	Orderii
-g_sparkle_glass	Orrin
-g_upload_glass	OS Updater
-g_scan_glass	OSee
-g_tv_glass	OTT Navigator
-g_phone_glass	Phone
-g_shield_glass	Phone Manager
-g_photos_glass	Photos
-g_photos_glass	Photos
-g_playstore_glass	Play Store
-g_dollar_glass	Pocket Sense
-g_slides_glass	PowerPoint
-g_shield_glass	Proton VPN
-g_gamepad_glass	PS App
-g_plane_glass	Qatar Airways
-g_box_glass	RAR
-g_mic_glass	Recorder
-g_reddit_glass	Reddit
-g_shield_glass	Safety
-g_moon_glass	Salatuk
-g_heart_glass	Samsung Health
-g_folder_glass	Send Files To TV
-g_settings_glass	Settings
-g_sheet_glass	Sheets
-g_home_glass	SmartHome
-g_gauge_glass	Speedtest
-g_steam_glass	Steam
-g_tv_glass	StreamVault
-g_sparkle_glass	Sunset Icons
-g_card_glass	SuperQi
-g_food_glass	talabat
-g_home_glass	TCL Home
-g_gamepad_glass	Teami Pro
-g_telegram_glass	Telegram
-g_cloud_glass	The Weather Channel
-g_palette_glass	Theme Store
-g_tv_glass	TiviMate
-g_tv_glass	TOD
-g_home_glass	TOSOT+
-g_food_glass	Toters
-g_chart_glass	TradingView
-g_translate_glass	Translate
-g_translate_glass	Translate
-g_tv_glass	TREX PRO
-g_phone_glass	Truecaller
-g_twitch_glass	Twitch
-g_phone_glass	Viber
-g_video_glass	Videos
-g_cone_glass	VLC
-g_card_glass	Wallet
-g_food_glass	Wasil
-g_waze_glass	Waze
-g_cloud_glass	Weather
-g_whatsapp_glass	WhatsApp
-g_gamepad_glass	Where Winds Meet
-g_doc_glass	Word
-g_x_glass	X
-g_home_glass	Xiaomi Home
-g_car_glass	Xtream Player
-g_youtube_glass	YouTube
-g_music_glass	YT Music
-g_music_glass	YT Music
-g_video_glass	YT Studio
-g_wifi_glass	Zain Iraq
-g_card_glass	ZainCash
-g_moon_glass	Zen Space
+g_chart_line	365Scores
+g_car_line	AAEnabler
+g_wifi_line	alwatani
+g_bag_line	Amazon Shopping
+g_download_line	APKMirror Installer (beta)
+g_wifi_line	Asiacell
+g_shield_line	AynIQ عين العراق
+g_car_line	Baly
+g_bag_line	Best Buy
+g_download_line	BitTorrent
+g_pill_line	BNF
+g_bed_line	Booking.com
+g_brave_gold	Brave
+g_dollar_line	BudgetIt
+g_calculator_line	Calculator
+g_calculator_line	Calculator
+g_calendar_line	Calendar
+g_camera_line	Camera
+g_palette_line	Canva
+g_car_line	Car Player
+g_chatgpt_line	ChatGPT
+g_chrome_line	Chrome
+g_tv_line	CinemaHome
+g_claude_line	Claude
+g_clock_line	Clock
+g_phone_line	Clone Phone
+g_chat_line	Community
+g_compass_line	Compass
+g_person_line	Contacts
+g_cpu_line	CPU-Z
+g_chat_line	DeepSeek
+g_bag_line	Defacto
+g_discord_line	Discord
+g_doc_line	Docs
+g_doc_line	Documents
+g_download_line	Downloader
+g_folder_line	Drive
+g_bag_line	Elryan
+g_cctv_line	EZVIZ
+g_box_line	F-Droid
+g_facebook_line	Facebook
+g_folder_line	Files
+g_pin_line	Find Hub
+g_dots_line	Fitbit
+g_plane_line	Flightradar24
+g_bolt_line	Fluxer
+g_gamepad_line	G2A
+g_gamepad_line	Game Assistant
+g_sparkle_line	Gemini
+g_mail_line	Gmail
+g_google_line	Google
+g_google_line	Google One
+g_tv_line	Google TV
+g_shield_line	gudea
+g_car_line	Headswap
+g_home_line	Home
+g_instagram_line	Instagram
+g_globe_line	Internet
+g_tv_line	IPTV Smarters Pro
+g_tv_line	IPVIO Stream
+g_remote_line	IR Remote
+g_video_line	Iraqi Cinema
+g_bag_line	Jum3a
+g_lens_line	Lens
+g_image_line	Lightroom
+g_linkedin_line	LinkedIn
+g_pin_line	Maps
+g_pill_line	Medscape
+g_video_line	Meet
+g_bag_line	Mercato
+g_card_line	Mercato Smart Agent
+g_doc_line	Merge PDFs
+g_chat_line	Messages
+g_messenger_line	Messenger
+g_tool_line	MicroG RE
+g_sheet_line	Microsoft Excel
+g_keyboard_line	Microsoft SwiftKey Keyboard
+g_sparkle_line	Mind Pilot
+g_sparkle_line	Mind Space
+g_bag_line	Miswag
+g_tool_line	Morphe
+g_tool_line	Morphe Helper
+g_tv_line	mtivi
+g_folder_line	My Files
+g_folder_line	My Files
+g_tv_line	Netflix
+g_note_line	Notes
+g_tv_line	Nuvio + IPTV
+g_tv_line	Nyx Player
+g_bag_line	O3 Ozoon
+g_home_line	Open Launcher
+g_bag_line	Orderii
+g_sparkle_line	Orrin
+g_upload_line	OS Updater
+g_scan_line	OSee
+g_tv_line	OTT Navigator
+g_phone_line	Phone
+g_shield_line	Phone Manager
+g_photos_line	Photos
+g_photos_line	Photos
+g_playstore_line	Play Store
+g_dollar_line	Pocket Sense
+g_slides_line	PowerPoint
+g_shield_line	Proton VPN
+g_gamepad_line	PS App
+g_plane_line	Qatar Airways
+g_box_line	RAR
+g_mic_line	Recorder
+g_reddit_line	Reddit
+g_shield_line	Safety
+g_moon_line	Salatuk
+g_heart_line	Samsung Health
+g_folder_line	Send Files To TV
+g_settings_line	Settings
+g_sheet_line	Sheets
+g_home_line	SmartHome
+g_gauge_line	Speedtest
+g_steam_line	Steam
+g_tv_line	StreamVault
+g_sparkle_line	Sunset Icons
+g_card_line	SuperQi
+g_food_line	talabat
+g_home_line	TCL Home
+g_gamepad_line	Teami Pro
+g_telegram_line	Telegram
+g_cloud_line	The Weather Channel
+g_palette_line	Theme Store
+g_tv_line	TiviMate
+g_tv_line	TOD
+g_home_line	TOSOT+
+g_food_line	Toters
+g_chart_line	TradingView
+g_translate_line	Translate
+g_translate_line	Translate
+g_tv_line	TREX PRO
+g_phone_gold	Truecaller
+g_twitch_line	Twitch
+g_phone_line	Viber
+g_video_line	Videos
+g_cone_line	VLC
+g_card_line	Wallet
+g_food_line	Wasil
+g_waze_line	Waze
+g_cloud_line	Weather
+g_whatsapp_gold	WhatsApp
+g_gamepad_line	Where Winds Meet
+g_doc_line	Word
+g_x_line	X
+g_home_line	Xiaomi Home
+g_car_line	Xtream Player
+g_youtube_gold	YouTube
+g_music_line	YT Music
+g_music_line	YT Music
+g_video_line	YT Studio
+g_wifi_line	Zain Iraq
+g_card_line	ZainCash
+g_moon_line	Zen Space
