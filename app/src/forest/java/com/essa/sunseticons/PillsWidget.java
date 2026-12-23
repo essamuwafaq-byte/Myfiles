@@ -106,8 +106,21 @@ public class PillsWidget extends AppWidgetProvider {
         JobScheduler s = c.getSystemService(JobScheduler.class);
         if (s.getPendingJob(JOB) == null) s.schedule(new JobInfo.Builder(JOB, new ComponentName(c, WeatherJob.class))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(30 * 60 * 1000L).setPersisted(true).build());
+        tick(c);
+    }
+
+    private static void tick(Context c) {
         long five = 5 * 60 * 1000L;
         c.getSystemService(AlarmManager.class).setInexactRepeating(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + five, five, send(c, TICK, 5));
+    }
+
+    /** Draws again and brings the 5-minute updates back, which are lost when the phone stops the app. */
+    static void restart(Context context) {
+        Context c = context.getApplicationContext();
+        if (AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c, PillsWidget.class)).length == 0) return;
+        draw(c);
+        tick(c);
+        Steps.read(c, () -> draw(c));
     }
 
     private void refresh(Context c, boolean weather) {

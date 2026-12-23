@@ -12,6 +12,7 @@ final class Theme {
         return i == 0 ? ClockWidget.views(c) : WeatherWidget.layout(c, R.layout.widget_weather, Weather.saved(c), null);
     }
     static void draw(Context c) { WeatherWidget.draw(c, null); }
+    static void restart(Context c) { draw(c); }
     static String permission(Context c, Class<?> widget) { return null; }
     static void permitted(MainActivity a) { }
 }

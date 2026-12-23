@@ -78,6 +78,11 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        Theme.restart(this);
+    }
+
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code, names, results);
         Theme.permitted(this);

@@ -39,7 +39,9 @@ adb shell input keyevent KEYCODE_HOME; sleep 6
 shot 3-home
 adb shell input swipe 950 1000 150 1000 200; sleep 3; shot 4-home2
 adb shell dumpsys battery unplug; adb shell dumpsys battery set level 62
-adb shell am force-stop com.essa.foresticons; adb shell am start -W -n com.essa.foresticons/com.essa.sunseticons.MainActivity; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 70; shot 5-minute-later
+adb shell am force-stop com.essa.foresticons; adb shell am start -W -n com.essa.foresticons/com.essa.sunseticons.MainActivity; sleep 4; adb shell input keyevent KEYCODE_HOME; sleep 4; shot 5-opened-62
+adb shell dumpsys battery set level 35; sleep 2; tap "Battery"; sleep 5; shot 6-tapped-35
+adb shell dumpsys battery set level 18; sleep 480; shot 7-waited-18
 adb shell dumpsys appwidget | grep -iE "foresticons" | head -20 > screens/widgets.txt
 adb shell dumpsys jobscheduler com.essa.foresticons | grep -iE "foresticons|Periodic|satisfied" | head -20 > screens/jobs.txt
 adb logcat -d | grep -E "E AndroidRuntime|Forest|RemoteViews|AppWidgetHostView" | tail -60 > screens/log.txt

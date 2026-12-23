@@ -13,6 +13,7 @@ final class Theme {
         return i == 0 ? TilesWidget.views(c) : PillsWidget.views(c, c.getResources().getConfiguration().screenWidthDp - 38);
     }
     static void draw(Context c) { PillsWidget.draw(c); }
+    static void restart(Context c) { PillsWidget.restart(c); }
     static String permission(Context c, Class<?> widget) {
         return widget == PillsWidget.class && !Steps.allowed(c) ? Manifest.permission.ACTIVITY_RECOGNITION : null;
     }
