@@ -132,6 +132,7 @@ class LauncherScreen(
     private var durationMs = 0L
     private var lyricKey = ""
     private var lyricLines: List<Lyrics.Line> = emptyList()
+    private var metaLyric: String? = null
     private var navHidden = false
     private var navShown = false
     private var recognizer: SpeechRecognizer? = null
@@ -340,7 +341,11 @@ class LauncherScreen(
         val info = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         status = label("NOTHING PLAYING", 16f, accent, "sans-serif-medium").apply { letterSpacing = 0.15f }
         info.addView(status)
-        title = label("Play music on your phone", 62f, TEXT, "sans-serif-medium").apply { letterSpacing = -0.02f }
+        title = label("Play music on your phone", 62f, TEXT, "sans-serif-medium").apply {
+            letterSpacing = -0.02f
+            maxLines = 2
+            setLineSpacing(0f, 0.92f)
+        }
         info.addView(title, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) })
         artist = label("", 27f, MUTED_HI)
         info.addView(artist, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
@@ -1057,16 +1062,30 @@ class LauncherScreen(
         status.text = (if (playing) "NOW PLAYING" else "PAUSED") + if (app.isNotEmpty()) " · $app" else ""
         val t = md?.getString(MediaMetadata.METADATA_KEY_TITLE) ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) ?: "Unknown"
         val a = md?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: md?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE) ?: ""
-        title.text = t
-        artist.text = a
+        // YT Music (Morphe) с «текстом в уведомлении»: в TITLE текущая строка песни,
+        // в ARTIST «Песня - Исполнитель». Разбираем обратно, строку показываем как лирику.
+        var song = t
+        var who = a
+        metaLyric = null
+        val dash = a.lastIndexOf(" - ")
+        if (dash > 0 && dash < a.length - 3) {
+            val s0 = a.substring(0, dash).trim()
+            if (!t.equals(s0, ignoreCase = true)) {
+                song = s0
+                who = a.substring(dash + 3).trim()
+                metaLyric = t
+            }
+        }
+        if (title.text.toString() != song) title.text = song
+        if (artist.text.toString() != who) artist.text = who
         setArt(md?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: md?.getBitmap(MediaMetadata.METADATA_KEY_ART))
         playIcon.kind = if (playing) IconView.PAUSE else IconView.PLAY
-        val key = "$a|$t"
-        if (key != lyricKey && t != "Unknown") {
+        val key = "$who|$song"
+        if (key != lyricKey && song != "Unknown") {
             lyricKey = key
             lyricLines = emptyList()
             lyric.visibility = View.GONE
-            Lyrics.load(t, a, md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L) { k, lines ->
+            Lyrics.load(song, who, md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L) { k, lines ->
                 if (k == lyricKey) {
                     lyricLines = lines
                     shownSecond = -1
@@ -1103,7 +1122,7 @@ class LauncherScreen(
         progress.fraction = if (dur > 0) pos.toFloat() / dur else 0f
         timeAt.text = fmt(pos)
         timeLeft.text = if (dur > 0) "-" + fmt(dur - pos) else ""
-        val line = Lyrics.at(lyricLines, pos + 300)
+        val line = metaLyric ?: Lyrics.at(lyricLines, pos + 300)
         if (line == null) {
             if (lyric.visibility != View.GONE) lyric.visibility = View.GONE
         } else {
