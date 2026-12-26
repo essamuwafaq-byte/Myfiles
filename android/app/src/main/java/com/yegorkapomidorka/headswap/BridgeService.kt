@@ -59,6 +59,7 @@ import com.yegorkapomidorka.headswap.dex.UsbDetachPolicy
 import com.yegorkapomidorka.headswap.link.CarTransport
 import com.yegorkapomidorka.headswap.link.DongleListener
 import com.yegorkapomidorka.headswap.link.LinkSetupException
+import com.yegorkapomidorka.headswap.link.MultiSocketTransport
 import com.yegorkapomidorka.headswap.link.StreamTransport
 import com.yegorkapomidorka.headswap.link.Tcp6Listener
 import com.yegorkapomidorka.headswap.link.TransportCaps
@@ -1827,8 +1828,22 @@ class BridgeService : Service() {
             CarLifeState.wlStage = WlStage.WAIT
             // Essa: переключение режима кнопкой - без пауз, машина ждёт новый режим
             val switching = reason.startsWith(SWITCH_REASON)
-            val delay = if (switching) 0L else if (watchdog) BlackScreenWatchdog.rearmDelayMs(watchdogStreak) else WIFI_B_REARM_MS
+            // Essa 26.12: ГУ сама начала подключение заново (повторный CMD поверх живой сессии) - группа Wi-Fi Direct жива,
+            // сразу слушаем порты и ждём её TCP. Раньше снимали группу и входили заново: ГУ не поднимала её, чёрный экран
+            // до ручного выключения Bluetooth. Не пришла за HU_RECONNECT_WAIT_MS - прежний путь.
+            val huReconnect = reason.contains(MultiSocketTransport.HU_RECONNECT)
+            val delay = if (switching || huReconnect) 0L else if (watchdog) BlackScreenWatchdog.rearmDelayMs(watchdogStreak) else WIFI_B_REARM_MS
             WLog.ev(WLog.LINK, "rearm", "after" to reason, "streak" to watchdogStreak, "delayMs" to delay)
+            if (huReconnect) {
+                main.post { if (wifiBMode && !stopRequested && session == null && !linkWaiting) startWifiB() }
+                main.postDelayed({
+                    if (wifiBMode && !stopRequested && session == null) {
+                        WLog.ev(WLog.LINK, "hu-reconnect-timeout", "ms" to HU_RECONNECT_WAIT_MS)
+                        btProbe.onSessionGone()
+                    }
+                }, HU_RECONNECT_WAIT_MS)
+                return
+            }
             if (watchdog && watchdogStreak >= 2 && btProbe.idle()) btProbe.restart("watchdog")      // свежий SDP: ГУ заново по Bluetooth
             main.postDelayed({
                 if (wifiBMode && !stopRequested && session == null && !linkWaiting) startWifiB()
@@ -1976,6 +1991,8 @@ class BridgeService : Service() {
         private const val WIFI_B_WAIT_MS = 10 * 60_000L
         /** Пауза перед новым ожиданием после обрыва беспроводной сессии. */
         private const val WIFI_B_REARM_MS = 1_500L
+        /** ГУ переподключается по TCP сама: столько ждём её сокеты, потом снимаем группу и входим заново. */
+        private const val HU_RECONNECT_WAIT_MS = 8_000L
         /** Машина рядом по Bluetooth, а RFCOMM от неё нет: через сколько перезапускать слушатели ([btNudge]). */
         private const val BT_NUDGE_MS = 5_000L
         /** Не больше стольких перезапусков слушателей за одно ожидание (~3 мин). */

@@ -111,6 +111,8 @@ class Tcp6Listener(
     private var dataSocket: Socket? = null
     private var peer: InetAddress? = null
     private var closed = false
+    /** Транспорт, отданный сессии после 6/6: повторный CMD от ГУ после этого - ГУ начала подключение заново. */
+    private var handed: MultiSocketTransport? = null
 
     /** Открыть все порты. Не открылся любой из шести: исключение с причиной, всё уже закрыто. */
     fun open(): Tcp6Listener {
@@ -170,6 +172,7 @@ class Tcp6Listener(
             }
             WLog.ev(WLog.TCP, "ready", "ready" to "${ports.size}/${ports.size}", "peer" to peer?.hostAddress, "ms" to clock() - start)
             return MultiSocketTransport(LinkedHashMap(accepted), ports, "$label, ГУ ${peer?.hostAddress}", { close() }, clock)
+                .also { handed = it }
         }
     }
 
@@ -205,7 +208,22 @@ class Tcp6Listener(
     private fun onAccept(chan: Int, s: Socket) {
         val addr = s.inetAddress
         val port = s.localPort
+        val restart = synchronized(lock) { lateCmd(chan, s, addr, port) }
+        if (restart != null) {
+            restart.huReconnect()   // вне lock: fail() закрывает слушатель, а он берёт тот же lock
+            return
+        }
         synchronized(lock) {
+            // Essa 26.12 (Levin HSAE): ГУ не дождалась части сокетов и начала подключение заново. До 6/6 побеждает
+            // последнее подключение, как у Baidu: старый сокет ГУ уже бросила, первое-побеждает собирало мёртвую сессию.
+            if (!closed && handed == null && chan != DATA_CHAN && accepted.containsKey(chan) && addr == peer) {
+                WLog.ev(WLog.TCP, "replace", "chan" to chanName(chan), "port" to port, "peer" to addr.hostAddress)
+                quiet { accepted[chan]?.close() }
+                setOptions(s)
+                if (chan == Ch.VIDEO) s.sendBufferSize = VIDEO_SNDBUF
+                accepted[chan] = s
+                return
+            }
             val reject = when {
                 closed -> "closed"
                 chan == DATA_CHAN && dataSocket != null -> "dup"
@@ -237,6 +255,18 @@ class Tcp6Listener(
             WLog.ev(WLog.TCP, "accept", "chan" to chanName(chan), "port" to port, "peer" to addr.hostAddress, "ready" to "${accepted.size}/${ports.size}")
             if (accepted.size == ports.size) lock.notifyAll()
         }
+    }
+
+    /**
+     * После 6/6 новый CMD с того же адреса: ГУ переподключается (Essa 26.12, 17:05:29: потом закрыла VR старой сессии).
+     * Сокет закрываем, сессию отдаём на закрытие с понятной причиной: сервис переслушает порты, не трогая Wi-Fi Direct.
+     */
+    private fun lateCmd(chan: Int, s: Socket, addr: InetAddress, port: Int): MultiSocketTransport? {
+        val h = handed ?: return null
+        if (closed || chan != Ch.CMD || addr != peer) return null
+        WLog.ev(WLog.TCP, "reject", "chan" to chanName(chan), "port" to port, "peer" to addr.hostAddress, "why" to "hu-reconnect")
+        quiet { s.close() }
+        return h
     }
 
     /** Data-канал Baidu (9440) нам не нужен: вычитываем, чтобы не забился буфер приёма ГУ. */
@@ -360,6 +390,9 @@ class MultiSocketTransport internal constructor(
         closeAll()
     }
 
+    /** ГУ открыла новое подключение поверх живой сессии: эта сессия для неё мертва. */
+    fun huReconnect() = fail(Ch.CMD, HU_RECONNECT)
+
     private fun fail(chan: Int, why: String) {
         if (!closed.compareAndSet(false, true)) return
         val reason = "tcp6 ${Ch.name(chan)}(${ports[chan]}): $why"
@@ -450,6 +483,8 @@ class MultiSocketTransport internal constructor(
 
     companion object {
         private const val READ_BUF = 64 * 1024
+        /** Причина закрытия, когда ГУ открыла новое подключение поверх живой сессии ([BridgeService] не рвёт Wi-Fi Direct). */
+        const val HU_RECONNECT = "ГУ открыла новое подключение"
     }
 }
 

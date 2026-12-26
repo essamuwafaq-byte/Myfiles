@@ -351,17 +351,56 @@ class TransportTest {
         t.start({ _, _ -> }, { _, _ -> }, { })
         try {
             val dup = Socket()
-            dup.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), l.boundPort(Ch.CMD)), 2000)
+            dup.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), l.boundPort(Ch.TOUCH)), 2000)
             dup.soTimeout = 3000
-            assertEquals("второй CMD закрыт сразу", -1, try { dup.getInputStream().read() } catch (_: java.net.SocketException) { -1 })
+            assertEquals("второй TOUCH закрыт сразу", -1, try { dup.getInputStream().read() } catch (_: java.net.SocketException) { -1 })
             dup.close()
-            // первый CMD жив
+            // сессия жива
             t.send(Ch.CMD, Wire.cmdInner(Msg.FOREGROUND, null))
             assertEquals(8, hu.readExactly(Ch.CMD, 8).size)
             assertTrue(wl.any { it.startsWith("WL tcp reject") && "why=dup" in it })
         } finally {
             t.close()
             hu.close()
+        }
+    }
+
+    @Test
+    fun tcp6NewCmdOverLiveSessionClosesItAsHuReconnect() {
+        val (l, t, hu) = up()
+        val reason = java.util.concurrent.atomic.AtomicReference<String>()
+        val closed = CountDownLatch(1)
+        t.start({ _, _ -> }, { _, _ -> }, { r -> reason.set(r); closed.countDown() })
+        try {
+            val dup = Socket()
+            dup.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), l.boundPort(Ch.CMD)), 2000)
+            assertTrue(closed.await(5, TimeUnit.SECONDS))
+            assertTrue(reason.get(), MultiSocketTransport.HU_RECONNECT in reason.get())
+            assertTrue(wl.any { it.startsWith("WL tcp reject") && "why=hu-reconnect" in it })
+            dup.close()
+        } finally {
+            t.close()
+            hu.close()
+        }
+    }
+
+    @Test
+    fun tcp6RepeatedConnectBefore6of6ReplacesOldSocket() {
+        val l = Tcp6Listener(InetAddress.getLoopbackAddress(), zeroPorts, dataPort = 0, clock = clock).open()
+        val stale = connect(l, listOf(Ch.TTS))
+        Thread.sleep(200)
+        val fresh = connect(l, Tcp6Ports.DEFAULT.keys)
+        val t = l.await(5000, "test")
+        val hu = Hu(fresh)
+        t.start({ _, _ -> }, { _, _ -> }, { })
+        try {
+            val old = stale.getValue(Ch.TTS).apply { soTimeout = 3000 }
+            assertEquals("старый TTS закрыт", -1, try { old.getInputStream().read() } catch (_: java.net.SocketException) { -1 })
+            assertTrue(wl.any { it.startsWith("WL tcp replace") && "chan=TTS" in it })
+        } finally {
+            t.close()
+            hu.close()
+            stale.values.forEach { try { it.close() } catch (_: Exception) {} }
         }
     }
 
