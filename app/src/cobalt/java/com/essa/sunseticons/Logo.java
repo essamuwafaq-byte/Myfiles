@@ -22,24 +22,28 @@ final class Logo {
         // Several ways to tell plate from logo. The best leaves the least of the plate along the rim.
         int[] a = null;
         float least = 2;
+        int size = 0;
         for (int way = 0; way < 4; way++) {
             if (only >= 0 && way != only) continue;
             int[] t = way == 0 ? byPlate(p, in, rim, rims) : way == 1 ? byGradient(p, n, in, rim) : way == 2 ? byFlood(p, n, in, rim) : byLight(p, in, rim, solid);
             if (!good(t, in, solid)) continue;
-            int edge = 0;
-            for (int i = 0; i < t.length; i++) if (rim[i] && t[i] >= 118) edge++;
+            int edge = 0, on = 0;
+            for (int i = 0; i < t.length; i++) if (t[i] >= 118) { on++; if (rim[i]) edge++; }
             float left = edge / (float) rims;
-            if (left < least - .02f) { least = left; a = t; }
+            // Much less than before means that a logo at the rim was taken for plate, and only its outline is left.
+            if (left < least - .02f && on > size * .42f) { least = left; a = t; size = on; }
             if (least < .01f) break;
         }
         if (a != null) return crisp(a, rim, n);
-        if (only >= 0) return null;
-        a = alpha(p);
-        return filled(a, n) ? shades(p, in) : a;
+        return null;
     }
 
     /** No half tones: every point is logo or not. Drops crumbs and rounds the pixel steps off. */
-    private static int[] crisp(int[] a, boolean[] rim, int n) {
+    static int[] crisp(int[] a, boolean[] rim, int n) { return crisp(a, rim, n, .0012f); }
+
+    /** crumb: pieces smaller than this part of the logo are dropped. */
+    static int[] crisp(int[] a, boolean[] rim, int n, float crumb) {
+        if (rim == null) rim = new boolean[a.length];
         boolean[] on = new boolean[a.length];
         int total = 0;
         for (int i = 0; i < a.length; i++) if (on[i] = a[i] >= 118) total++;
@@ -55,7 +59,7 @@ final class Logo {
                 int[] by = {x > 0 ? i - 1 : -1, x < n - 1 ? i + 1 : -1, i - n, i + n};
                 for (int j : by) if (j >= 0 && j < a.length && on[j] && !seen[j]) { seen[j] = true; q[to++] = j; }
             }
-            if (to < total * (side ? .03 : .0012)) for (int i = 0; i < to; i++) on[q[i]] = false;
+            if (to < total * (side ? .03 : crumb)) for (int i = 0; i < to; i++) on[q[i]] = false;
         }
         float[] v = new float[a.length], w = new float[a.length];
         for (int i = 0; i < v.length; i++) v[i] = on[i] ? 1 : 0;
@@ -79,9 +83,22 @@ final class Logo {
     private static boolean plate(int[] p, int n) {
         int l = n, t = n, r = -1, b = -1, on = 0, odd = 0;
         for (int i = 0; i < p.length; i++) if (p[i] >>> 24 > 200) { on++; int x = i % n, y = i / n; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+        if (Math.abs(r - l - b + t) > .15 * (r - l)) return false;
         if (on < .7 * (r - l + 1) * (b - t + 1)) return false;
         for (int y = t; y <= b; y++) for (int x = l; x <= r; x++) if (p[y * n + x] >>> 24 > 200 != p[y * n + l + r - x] >>> 24 > 200) odd++;
         return odd < on * .05;
+    }
+
+    /** Only the parts that are nearly white, or only the parts with a strong color. */
+    static int[] parts(int[] p, int n, boolean white) {
+        int[] a = new int[p.length];
+        int on = 0, all = 0;
+        for (int i = 0; i < p.length; i++) if (deep(p, n, i, Math.max(2, n / 54))) {
+            int r = p[i] >> 16 & 255, g = p[i] >> 8 & 255, b = p[i] & 255, hi = Math.max(r, Math.max(g, b)), lo = Math.min(r, Math.min(g, b));
+            all++;
+            if (white ? lo > 165 : hi - lo > 95 && hi > 120) { a[i] = 255; on++; }
+        }
+        return on < all * .015 || on > all * .8 ? null : crisp(a, null, n);
     }
 
     static int[] alpha(int[] p) {
@@ -220,15 +237,6 @@ final class Logo {
         int sign = light > dark ? -1 : 1;
         int[] a = new int[p.length];
         for (int i = 0; i < a.length; i++) if (in[i]) a[i] = Math.max(0, Math.min(255, 128 + sign * (light(p[i]) - cut) * 6));
-        return a;
-    }
-
-    /** Last way out, for photos and artwork: the picture itself in shades of one color. */
-    private static int[] shades(int[] p, boolean[] in) {
-        int lo = 255, hi = 0;
-        for (int i = 0; i < p.length; i++) if (in[i]) { int l = light(p[i]); lo = Math.min(lo, l); hi = Math.max(hi, l); }
-        int[] a = new int[p.length];
-        for (int i = 0; i < a.length; i++) if (in[i]) a[i] = 45 + 210 * (light(p[i]) - lo) / Math.max(1, hi - lo);
         return a;
     }
 

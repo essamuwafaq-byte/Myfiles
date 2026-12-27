@@ -36,6 +36,7 @@ tap "Check and fix"; sleep 25; shot 2-check
 tap "^Maps\\|"; sleep 8; shot 3-versions; tap "^Normal icon"; sleep 5; shot 4-picked
 tap "^Send pictures"; sleep 8; shot 5-share; adb exec-out run-as com.essa.cobalticons cat cache/share/icons-1.png > screens/sheet.bin; adb shell input keyevent KEYCODE_BACK; sleep 2
 tap "^Make the pack"; sleep 20; tap "^(Install|Update)\\|"; sleep 12; shot 6-made
+tap "^Show white"; sleep 2; shot 7-white
 for f in color; do adb pull "$(adb shell pm path com.essa.cobaltpack.$f | head -1 | cut -d: -f2 | tr -d '\r')" screens/$f.apk; done
 AAPT=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1); $AAPT/apksigner verify --print-certs screens/color.apk > screens/sign.txt 2>&1; $AAPT/aapt dump xmltree screens/color.apk res/xml/appfilter.xml | head -30 >> screens/sign.txt 2>&1
 adb shell dumpsys appwidget | grep -iE "cobalticons" | head -20 > screens/widgets.txt

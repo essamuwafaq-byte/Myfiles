@@ -13,39 +13,79 @@ import java.util.Map;
 final class RealIcon {
     private static final int N = 432;
 
-    private static final Map<String, Integer> SYMBOLS = new HashMap<>();
+    /** Plain symbols, with a color or 0 for the icon's own, for shaded icons and pictures that do not survive as a logo. */
+    private static final Map<String, int[]> SYMBOLS = new HashMap<>();
+    /** The best version of icons that need another one than the automatic: {white, colored}. Picked by looking at each. */
+    private static final Map<String, int[]> BEST = new HashMap<>();
     static {
-        SYMBOLS.put("com.oneplus.calculator", R.drawable.s_calculator);
-        SYMBOLS.put("com.oplus.camera", R.drawable.s_camera);
-        SYMBOLS.put("com.oneplus.deskclock", R.drawable.s_clock);
-        SYMBOLS.put("com.oneplus.backuprestore", R.drawable.s_arrows_left_right);
-        SYMBOLS.put("net.oneplus.forums", R.drawable.s_chats);
-        SYMBOLS.put("com.coloros.compass2", R.drawable.s_compass);
-        SYMBOLS.put("andes.oplus.documentsreader", R.drawable.s_files);
-        SYMBOLS.put("com.oplus.games", R.drawable.s_game_controller);
-        SYMBOLS.put("com.heytap.browser", R.drawable.s_globe);
-        SYMBOLS.put("com.oplus.consumerIRApp", R.drawable.s_device_mobile_speaker);
-        SYMBOLS.put("com.oneplus.filemanager", R.drawable.s_folder);
-        SYMBOLS.put("com.oneplus.note", R.drawable.s_note_pencil);
-        SYMBOLS.put("com.coloros.ocrscanner", R.drawable.s_scan);
-        SYMBOLS.put("com.oneplus.gallery", R.drawable.s_image);
-        SYMBOLS.put("com.oneplus.soundrecorder", R.drawable.s_microphone);
-        SYMBOLS.put("com.oplus.themestore", R.drawable.s_paint_brush);
-        SYMBOLS.put("com.coloros.translate", R.drawable.s_translate);
-        SYMBOLS.put("com.coloros.video", R.drawable.s_film_strip);
-        SYMBOLS.put("net.oneplus.weather", R.drawable.s_cloud_sun);
-        SYMBOLS.put("com.oneplus.brickmode", R.drawable.s_moon_stars);
-        SYMBOLS.put("com.android.settings", R.drawable.s_gear_six);
+        SYMBOLS.put("com.oneplus.calculator", new int[] {R.drawable.s_calculator, 0xFF9A3C});
+        SYMBOLS.put("com.oplus.camera", new int[] {R.drawable.s_camera, 0x0});
+        SYMBOLS.put("com.oneplus.deskclock", new int[] {R.drawable.s_clock, 0x0});
+        SYMBOLS.put("com.oneplus.backuprestore", new int[] {R.drawable.s_arrows_left_right, 0x0});
+        SYMBOLS.put("net.oneplus.forums", new int[] {R.drawable.s_chats, 0x0});
+        SYMBOLS.put("com.coloros.compass2", new int[] {R.drawable.s_compass, 0xFF8A4A});
+        SYMBOLS.put("andes.oplus.documentsreader", new int[] {R.drawable.s_files, 0x0});
+        SYMBOLS.put("com.oplus.games", new int[] {R.drawable.s_game_controller, 0x0});
+        SYMBOLS.put("com.heytap.browser", new int[] {R.drawable.s_globe, 0x0});
+        SYMBOLS.put("com.oplus.consumerIRApp", new int[] {R.drawable.s_device_mobile_speaker, 0x0});
+        SYMBOLS.put("com.oneplus.filemanager", new int[] {R.drawable.s_folder, 0x0});
+        SYMBOLS.put("com.oneplus.note", new int[] {R.drawable.s_note_pencil, 0x0});
+        SYMBOLS.put("com.coloros.ocrscanner", new int[] {R.drawable.s_scan, 0x0});
+        SYMBOLS.put("com.oneplus.gallery", new int[] {R.drawable.s_image, 0x0});
+        SYMBOLS.put("com.oneplus.soundrecorder", new int[] {R.drawable.s_microphone, 0x0});
+        SYMBOLS.put("com.oplus.themestore", new int[] {R.drawable.s_paint_brush, 0xFF9A5C});
+        SYMBOLS.put("com.coloros.translate", new int[] {R.drawable.s_translate, 0x0});
+        SYMBOLS.put("com.coloros.video", new int[] {R.drawable.s_play, 0xFF6F66});
+        SYMBOLS.put("net.oneplus.weather", new int[] {R.drawable.s_cloud_sun, 0x0});
+        SYMBOLS.put("com.oneplus.brickmode", new int[] {R.drawable.s_moon_stars, 0x0});
+        SYMBOLS.put("com.android.settings", new int[] {R.drawable.s_gear_six, 0x0});
+        SYMBOLS.put("com.essa.foresticons", new int[] {R.drawable.s_tree, 0x7CC576});
+        SYMBOLS.put("com.netease.yysls", new int[] {R.drawable.s_sword, 0xE0AE55});
+        SYMBOLS.put("me.aap.fermatamod.dear.google.why.bingo2.rec", new int[] {R.drawable.s_steering_wheel, 0x74C4EE});
+        SYMBOLS.put("com.rarlab.rar", new int[] {R.drawable.s_books, 0x0});
+        BEST.put("iq.earthlink.ftth", new int[] {8, 8});
+        BEST.put("com.amazon.mShop.android.shopping", new int[] {2, 2});
+        BEST.put("com.asiacell.asiacellodp", new int[] {107, 107});
+        BEST.put("com.vennapps.android.af2c119e13", new int[] {1, 1});
+        BEST.put("shadeed.trexpro", new int[] {1, 1});
+        BEST.put("com.brave.browser", new int[] {0, 1});
+        BEST.put("com.flutter.orderii_mobile_app", new int[] {1, 0});
+        BEST.put("dev.rushi.apkdownloadhelper", new int[] {101, 101});
+        BEST.put("com.iraqicinema.booking", new int[] {101, 101});
+        BEST.put("com.pharmpress.bnf", new int[] {1, 1});
+        BEST.put("eu.sisik.hackendebug", new int[] {8, 8});
+        BEST.put("com.sec.android.app.popupcalculator", new int[] {1, 1});
+        BEST.put("org.fdroid.fdroid", new int[] {0, 5});
+        BEST.put("com.oplus.games", new int[] {1, 1});
+        BEST.put("com.oneplus.soundrecorder", new int[] {1, 1});
+        BEST.put("com.coloros.translate", new int[] {1, 1});
+        BEST.put("com.oneplus.brickmode", new int[] {1, 1});
+        BEST.put("com.valvesoftware.android.steam.community", new int[] {7, 7});
+        BEST.put("org.chromium.webapk.a6d7829eccfbbaf90_v2", new int[] {101, 101});
+        BEST.put("net.miswag.miswagstore", new int[] {7, 7});
+        BEST.put("com.wasilbuy", new int[] {7, 7});
+        BEST.put("com.ottnavigator.iptvnavigator", new int[] {1, 1});
+        BEST.put("ace.software.pocketsense", new int[] {107, 107});
+        BEST.put("com.m.qr", new int[] {1, 1});
+        BEST.put("com.reddit.frontpage", new int[] {7, 7});
+        BEST.put("com.yablio.sendfilestotv", new int[] {0, 8});
+        BEST.put("org.telegram.messenger", new int[] {1, 1});
+        BEST.put("com.toters.customer", new int[] {4, 1});
+        BEST.put("com.google.android.apps.translate", new int[] {0, 4});
+        BEST.put("com.truecaller", new int[] {5, 5});
+        BEST.put("com.coloros.ocrscanner", new int[] {7, 7});
+        BEST.put("com.oplus.consumerIRApp", new int[] {7, 7});
+        BEST.put("net.oneplus.weather", new int[] {0, 1});
+        BEST.put("com.heytap.browser", new int[] {0, 1});
+        BEST.put("andes.oplus.documentsreader", new int[] {0, 1});
+        BEST.put("com.rarlab.rar", new int[] {0, 1});
     }
 
-    static final int AUTO = 0, OWN_SHAPE = 5, WHOLE = 6, NORMAL = 9;
-    /** What the check page offers, in this order. 1 to 4 are the single ways of finding the logo. */
-    static final int[] CHOICES = {AUTO, 1, 2, 3, 4, OWN_SHAPE, WHOLE, NORMAL};
+    static final int AUTO = Maker.AUTO, NORMAL = Maker.NORMAL;
+    /** What the check page offers, in this order. */
+    static final int[] CHOICES = {AUTO, 1, 2, 3, 4, Maker.OWN_SHAPE, Maker.WHOLE, Maker.LIGHT, Maker.LIGHT + Maker.BIG, Maker.STRONG, NORMAL};
 
-    static int mode(Context c, String pkg) {
-        // This one is too crowded to come out in any version.
-        return c.getSharedPreferences("icons", Context.MODE_PRIVATE).getInt(pkg, pkg.equals("com.asiacell.asiacellodp") ? NORMAL : AUTO);
-    }
+    static int mode(Context c, String pkg) { return c.getSharedPreferences("icons", Context.MODE_PRIVATE).getInt(pkg, AUTO); }
     static void setMode(Context c, String pkg, int mode) {
         c.getSharedPreferences("icons", Context.MODE_PRIVATE).edit().putInt(pkg, mode).apply();
         AppsWidget.forget(c, pkg);
@@ -59,27 +99,19 @@ final class RealIcon {
 
     /** Null when this version does not exist for the icon. Either of the two pictures can be null as well. */
     static Bitmap[] both(Context c, String pkg, Drawable icon, int mode) {
-        int[] full = whole(icon), shape = null;
-        if (mode == NORMAL) { Bitmap b = crop(Logo.alpha(full), full); return new Bitmap[] {b, b}; }
-        if (mode == WHOLE) {
-            int[] a = Logo.alpha(full);
-            if (Logo.filled(a, N)) return null;
-            return new Bitmap[] {crop(a, null), crop(a, Colors.paint(full, a, a, N, false, false))};
+        int[] full = whole(icon), mono = null, symbol = null, sign = SYMBOLS.get(pkg);
+        if (Build.VERSION.SDK_INT >= 33 && icon instanceof AdaptiveIconDrawable && ((AdaptiveIconDrawable) icon).getMonochrome() != null)
+            mono = Logo.alpha(pixels(((AdaptiveIconDrawable) icon).getMonochrome()));
+        if (sign != null) symbol = Logo.alpha(pixels(c.getDrawable(sign[0])));
+        int tint = sign == null ? 0 : sign[1];
+        int[] best = mode == AUTO ? BEST.get(pkg) : null;
+        int[][] r;
+        if (best == null) r = Maker.make(full, mono, symbol, tint, N, mode);
+        else {
+            int[][] w = Maker.make(full, mono, symbol, tint, N, best[0]), k = best[1] == best[0] ? w : Maker.make(full, mono, symbol, tint, N, best[1]), plain = w == null || k == null ? Maker.make(full, mono, symbol, tint, N, AUTO) : null;
+            r = new int[][] {(w == null ? plain : w)[0], (k == null ? plain : k)[1]};
         }
-        int[] found = Logo.find(full, N, mode >= 1 && mode <= 4 ? mode - 1 : -1);
-        if (found == null) return null;
-        // The phone's own apps have shaded icons that do not survive in one color. They get a plain symbol.
-        Integer id = mode == AUTO ? SYMBOLS.get(pkg) : null;
-        if (id != null) shape = Logo.alpha(pixels(c.getDrawable(id)));
-        else if ((mode == AUTO || mode == OWN_SHAPE) && Build.VERSION.SDK_INT >= 33 && icon instanceof AdaptiveIconDrawable && ((AdaptiveIconDrawable) icon).getMonochrome() != null) {
-            shape = Logo.alpha(pixels(((AdaptiveIconDrawable) icon).getMonochrome()));
-            if (Logo.filled(shape, N) || crop(shape, null) == null) shape = null;
-        }
-        if (mode == OWN_SHAPE && shape == null) return null;
-        boolean plain = mode == OWN_SHAPE || id == null && shape != null && Colors.plain(full, shape);
-        if (shape == null) shape = found;
-        int[] color = Colors.paint(full, found, shape, N, id != null, plain);
-        return new Bitmap[] {crop(shape, null), crop(Logo.alpha(color), color)};
+        return r == null ? null : new Bitmap[] {crop(Logo.alpha(r[0]), r[0]), crop(Logo.alpha(r[1]), r[1])};
     }
 
     /** The icon as a launcher shows it: the middle 72 of 108 parts, with round corners. */
