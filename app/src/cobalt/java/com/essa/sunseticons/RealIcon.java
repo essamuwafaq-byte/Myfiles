@@ -17,6 +17,7 @@ final class RealIcon {
     private static final Map<String, int[]> SYMBOLS = new HashMap<>();
     /** The best version of icons that need another one than the automatic: {white, colored}. Picked by looking at each. */
     private static final Map<String, int[]> BEST = new HashMap<>();
+    private static final Map<String, Integer> TINTS = new HashMap<>();
     static {
         SYMBOLS.put("com.oneplus.calculator", new int[] {R.drawable.s_calculator, 0xFF9A3C});
         SYMBOLS.put("com.oplus.camera", new int[] {R.drawable.s_camera, 0x0});
@@ -26,7 +27,7 @@ final class RealIcon {
         SYMBOLS.put("com.coloros.compass2", new int[] {R.drawable.s_compass, 0xFF8A4A});
         SYMBOLS.put("andes.oplus.documentsreader", new int[] {R.drawable.s_files, 0x0});
         SYMBOLS.put("com.oplus.games", new int[] {R.drawable.s_game_controller, 0x0});
-        SYMBOLS.put("com.heytap.browser", new int[] {R.drawable.s_globe, 0x0});
+        SYMBOLS.put("com.heytap.browser", new int[] {R.drawable.s_planet, 0x0});
         SYMBOLS.put("com.oplus.consumerIRApp", new int[] {R.drawable.s_device_mobile_speaker, 0x0});
         SYMBOLS.put("com.oneplus.filemanager", new int[] {R.drawable.s_folder, 0x0});
         SYMBOLS.put("com.oneplus.note", new int[] {R.drawable.s_note_pencil, 0x0});
@@ -43,6 +44,13 @@ final class RealIcon {
         SYMBOLS.put("com.netease.yysls", new int[] {R.drawable.s_sword, 0xE0AE55});
         SYMBOLS.put("me.aap.fermatamod.dear.google.why.bingo2.rec", new int[] {R.drawable.s_steering_wheel, 0x74C4EE});
         SYMBOLS.put("com.rarlab.rar", new int[] {R.drawable.s_books, 0x0});
+        // Thin logos whose own color is too dark or too red to read on the blue wallpaper.
+        TINTS.put("com.tosot.iot", 0xFF8080);
+        TINTS.put("net.miswag.miswagstore", 0xFF6A60);
+        TINTS.put("com.pdfmergetool.mergepdf", 0xFF857A);
+        TINTS.put("iq.gov.gudea", 0x45CC86);
+        TINTS.put("com.midea.ai.overseas", 0x35D6D2);
+        TINTS.put("com.elryan.app", 0x9DBEF8);
         BEST.put("iq.earthlink.ftth", new int[] {8, 8});
         BEST.put("com.amazon.mShop.android.shopping", new int[] {2, 2});
         BEST.put("com.asiacell.asiacellodp", new int[] {107, 107});
@@ -111,7 +119,20 @@ final class RealIcon {
             int[][] w = Maker.make(full, mono, symbol, tint, N, best[0]), k = best[1] == best[0] ? w : Maker.make(full, mono, symbol, tint, N, best[1]), plain = w == null || k == null ? Maker.make(full, mono, symbol, tint, N, AUTO) : null;
             r = new int[][] {(w == null ? plain : w)[0], (k == null ? plain : k)[1]};
         }
+        if (mode == AUTO) {
+            // These two go by their names.
+            String name = label(c, pkg), key = name.equals("KWGT") || name.equals("Trend") ? name : pkg;
+            int[][] f = Fix.make(key, full, mono, N);
+            if (f != null) r = new int[][] {f[0] != null ? f[0] : r == null ? full : r[0], f[1] != null ? f[1] : r == null ? full : r[1]};
+            Integer hue = TINTS.get(pkg);
+            if (hue != null && r != null) { r[1] = r[1].clone(); for (int i = 0; i < r[1].length; i++) r[1][i] = r[1][i] & 0xFF000000 | hue; }
+        }
         return r == null ? null : new Bitmap[] {crop(Logo.alpha(r[0]), r[0]), crop(Logo.alpha(r[1]), r[1])};
+    }
+
+    private static String label(Context c, String pkg) {
+        try { return c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(pkg, 0)).toString().trim(); }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { return ""; }
     }
 
     /** The icon as a launcher shows it: the middle 72 of 108 parts, with round corners. */

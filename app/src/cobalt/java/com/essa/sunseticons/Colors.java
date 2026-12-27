@@ -130,7 +130,7 @@ final class Colors {
     }
 
     /** The logo's own pixels. Its outer edge is blended with the plate, so the edge borrows from further in. */
-    private static int[] inner(int[] full, int[] mask, int n) {
+    static int[] inner(int[] full, int[] mask, int n) {
         int[] c = new int[full.length], q = new int[full.length];
         boolean[] done = new boolean[full.length];
         int to = 0, r = Math.max(2, n / 110);
