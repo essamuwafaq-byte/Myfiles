@@ -15,15 +15,52 @@ final class Logo {
             if (!deep(p, n, i, e * 3)) { rim[i] = true; rims++; }
         }
         // Little plate to speak of: the picture is the logo itself.
-        if (solid < n * n / 6 || rims == 0) return alpha(p);
+        if (solid < n * n / 6 || rims == 0) return crisp(alpha(p), rim, n);
         int[] a = byPlate(p, in, rim, rims);
-        if (good(a, in, solid)) return a;
+        if (good(a, in, solid)) return crisp(a, rim, n);
         a = byGradient(p, n, in, rim);
-        if (good(a, in, solid)) return a;
+        if (good(a, in, solid)) return crisp(a, rim, n);
         a = byLight(p, in, rim, solid);
-        if (good(a, in, solid)) return a;
+        if (good(a, in, solid)) return crisp(a, rim, n);
         a = alpha(p);
         return filled(a, n) ? shades(p, in) : a;
+    }
+
+    /** No half tones: every point is logo or not. Drops crumbs and rounds the pixel steps off. */
+    private static int[] crisp(int[] a, boolean[] rim, int n) {
+        boolean[] on = new boolean[a.length];
+        int total = 0;
+        for (int i = 0; i < a.length; i++) if (on[i] = a[i] >= 118) total++;
+        boolean[] seen = new boolean[a.length];
+        int[] q = new int[a.length];
+        for (int s = 0; s < a.length; s++) if (on[s] && !seen[s]) {
+            int from = 0, to = 0;
+            boolean side = false;
+            q[to++] = s; seen[s] = true;
+            while (from < to) {
+                int i = q[from++], x = i % n;
+                side |= rim[i];
+                int[] by = {x > 0 ? i - 1 : -1, x < n - 1 ? i + 1 : -1, i - n, i + n};
+                for (int j : by) if (j >= 0 && j < a.length && on[j] && !seen[j]) { seen[j] = true; q[to++] = j; }
+            }
+            if (to < total * (side ? .03 : .0012)) for (int i = 0; i < to; i++) on[q[i]] = false;
+        }
+        float[] v = new float[a.length], w = new float[a.length];
+        for (int i = 0; i < v.length; i++) v[i] = on[i] ? 1 : 0;
+        int r = Math.max(1, n / 200);
+        for (int turn = 0; turn < 2; turn++) { smooth(v, w, n, r, 1); smooth(w, v, n, r, n); }
+        int[] o = new int[a.length];
+        for (int i = 0; i < o.length; i++) o[i] = Math.round(255 * Math.max(0, Math.min(1, (v[i] - .25f) / .5f)));
+        return o;
+    }
+
+    private static void smooth(float[] from, float[] to, int n, int r, int step) {
+        for (int i = 0; i < from.length; i++) {
+            int at = step == 1 ? i % n : i / n;
+            float s = 0;
+            for (int d = -r; d <= r; d++) if (at + d >= 0 && at + d < n) s += from[i + d * step];
+            to[i] = s / (2 * r + 1);
+        }
     }
 
     static int[] alpha(int[] p) {

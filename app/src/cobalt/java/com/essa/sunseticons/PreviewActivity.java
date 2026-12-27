@@ -52,6 +52,8 @@ public class PreviewActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(BLUE));
+        if (android.os.Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
         getWindow().setNavigationBarColor(0);
         if (android.os.Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
         FrameLayout root = new FrameLayout(this);
@@ -106,10 +108,15 @@ public class PreviewActivity extends Activity {
                 a.pkg = pkg;
                 a.name = r.loadLabel(pm).toString();
                 a.icon = r.activityInfo.loadIcon(pm);
-                a.shape = RealIcon.shape(a.icon);
                 all.add(a);
             } catch (RuntimeException e) { Log.w("Cobalt", "no icon: " + pkg, e); }
         }
+        all.parallelStream().forEach(a -> {
+            try {
+                a.shape = RealIcon.symbol(this, a.pkg);
+                if (a.shape == null) a.shape = RealIcon.shape(a.icon);
+            } catch (RuntimeException e) { Log.w("Cobalt", "no shape: " + a.pkg, e); }
+        });
         Collections.sort(all, (x, y) -> x.name.compareToIgnoreCase(y.name));
         List<App> first = new ArrayList<>();
         for (String h : HOME) {
