@@ -103,7 +103,7 @@ final class Logo {
         float r = s[best][1] / (float) s[best][0], g = s[best][2] / (float) s[best][0], b = s[best][3] / (float) s[best][0];
         float[] d = new float[p.length];
         for (int i = 0; i < p.length; i++) if (in[i]) d[i] = far(p[i], r, g, b);
-        return strong(d, in, rim, rims);
+        return strong(d, in, rim, rims * .35f);
     }
 
     private static float far(int c, double r, double g, double b) {
@@ -111,7 +111,7 @@ final class Logo {
         return (float) Math.sqrt(x * x + y * y + z * z);
     }
 
-    private static int[] strong(float[] d, boolean[] in, boolean[] rim, int rims) {
+    private static int[] strong(float[] d, boolean[] in, boolean[] rim, float allowed) {
         float[] all = new float[d.length];
         int m = 0;
         for (int i = 0; i < d.length; i++) if (in[i]) all[m++] = d[i];
@@ -126,7 +126,7 @@ final class Logo {
             if (rim[i] && a[i] > 90) edge++;
         }
         // Much of the rim differs too, so this is not what the plate looks like.
-        return edge > rims * .35 ? null : a;
+        return edge > allowed ? null : a;
     }
 
     /** The plate runs evenly from one color to another. Learns that from the rim and takes it away. */
@@ -153,7 +153,7 @@ final class Logo {
         }
         float[] d = new float[p.length];
         for (int i = 0; i < p.length; i++) if (in[i]) d[i] = gap(p[i], k, i, n);
-        return strong(d, in, rim, rims);
+        return strong(d, in, rim, rims * .12f);
     }
 
     private static float gap(int c, double[][] k, int i, int n) {
