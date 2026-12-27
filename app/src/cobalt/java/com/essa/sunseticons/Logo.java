@@ -1,0 +1,159 @@
+package com.essa.sunseticons;
+
+import java.util.Arrays;
+
+/** Finds the logo in a square icon picture: what stands out from the plate behind it. Plain Java, no Android. */
+final class Logo {
+    /** p: n x n ARGB pixels. Returns how strongly each pixel belongs to the logo, 0 to 255, or null. */
+    static int[] find(int[] p, int n) {
+        int e = Math.max(2, n / 54);
+        boolean[] in = new boolean[p.length], rim = new boolean[p.length];
+        int solid = 0, rims = 0;
+        for (int i = 0; i < p.length; i++) if (deep(p, n, i, e)) {
+            in[i] = true;
+            solid++;
+            if (!deep(p, n, i, e * 3)) { rim[i] = true; rims++; }
+        }
+        // Little plate to speak of: the picture is the logo itself.
+        if (solid < n * n / 6 || rims == 0) return alpha(p);
+        int[] a = byPlate(p, in, rim, rims);
+        if (good(a, in, solid)) return a;
+        a = byGradient(p, n, in, rim);
+        if (good(a, in, solid)) return a;
+        a = byLight(p, in, rim, solid);
+        if (good(a, in, solid)) return a;
+        a = alpha(p);
+        return filled(a, n) ? shades(p, in) : a;
+    }
+
+    static int[] alpha(int[] p) {
+        int[] a = new int[p.length];
+        for (int i = 0; i < p.length; i++) a[i] = p[i] >>> 24;
+        return a;
+    }
+
+    /** True when the shape is just a full block or disc, which tells nobody what app it is. */
+    static boolean filled(int[] a, int n) {
+        int l = n, t = n, r = -1, b = -1, on = 0;
+        for (int i = 0; i < a.length; i++) if (a[i] > 90) { on++; int x = i % n, y = i / n; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+        return on == 0 || on > .74 * (r - l + 1) * (b - t + 1) && r - l > n * .5 && b - t > n * .5;
+    }
+
+    /** Opaque, and still opaque d pixels away on every side. Outside the picture counts as clear. */
+    private static boolean deep(int[] p, int n, int i, int d) {
+        int x = i % n, y = i / n;
+        return p[i] >>> 24 > 200 && x >= d && y >= d && x < n - d && y < n - d
+            && p[i - d] >>> 24 > 200 && p[i + d] >>> 24 > 200 && p[i - d * n] >>> 24 > 200 && p[i + d * n] >>> 24 > 200;
+    }
+
+    private static boolean good(int[] a, boolean[] in, int solid) {
+        if (a == null) return false;
+        int on = 0;
+        for (int v : a) if (v > 90) on++;
+        return on > solid * .015 && on < solid * .8;
+    }
+
+    /** The plate has one main color along its rim. The logo is everything far enough from it. */
+    private static int[] byPlate(int[] p, boolean[] in, boolean[] rim, int rims) {
+        int[][] s = new int[512][4];
+        int best = 0;
+        for (int i = 0; i < p.length; i++) if (rim[i]) {
+            int r = p[i] >> 16 & 255, g = p[i] >> 8 & 255, b = p[i] & 255, k = r >> 5 << 6 | g >> 5 << 3 | b >> 5;
+            s[k][0]++; s[k][1] += r; s[k][2] += g; s[k][3] += b;
+            if (s[k][0] > s[best][0]) best = k;
+        }
+        if (s[best][0] < rims * .3) return null;
+        float r = s[best][1] / (float) s[best][0], g = s[best][2] / (float) s[best][0], b = s[best][3] / (float) s[best][0];
+        float[] d = new float[p.length];
+        for (int i = 0; i < p.length; i++) if (in[i]) d[i] = far(p[i], r, g, b);
+        return strong(d, in, rim, rims);
+    }
+
+    private static float far(int c, double r, double g, double b) {
+        double x = (c >> 16 & 255) - r, y = (c >> 8 & 255) - g, z = (c & 255) - b;
+        return (float) Math.sqrt(x * x + y * y + z * z);
+    }
+
+    private static int[] strong(float[] d, boolean[] in, boolean[] rim, int rims) {
+        float[] all = new float[d.length];
+        int m = 0;
+        for (int i = 0; i < d.length; i++) if (in[i]) all[m++] = d[i];
+        Arrays.sort(all, 0, m);
+        float max = all[(int) (m * .985f)];
+        if (max < 45) max = all[m - 1];
+        if (max < 45) return null;
+        int[] a = new int[d.length];
+        int edge = 0;
+        for (int i = 0; i < a.length; i++) {
+            a[i] = Math.round(255 * Math.max(0, Math.min(1, (d[i] / max - .2f) / .22f)));
+            if (rim[i] && a[i] > 90) edge++;
+        }
+        // Much of the rim differs too, so this is not what the plate looks like.
+        return edge > rims * .35 ? null : a;
+    }
+
+    /** The plate runs evenly from one color to another. Learns that from the rim and takes it away. */
+    private static int[] byGradient(int[] p, int n, boolean[] in, boolean[] rim) {
+        double[][] k = null;
+        boolean[] use = rim.clone();
+        int rims = 0;
+        for (boolean v : rim) if (v) rims++;
+        for (int turn = 0; turn < 4; turn++) {
+            double[][] m = new double[3][6];
+            for (int i = 0; i < p.length; i++) if (use[i]) {
+                double[] q = {1, i % n / (double) n, i / n / (double) n, p[i] >> 16 & 255, p[i] >> 8 & 255, p[i] & 255};
+                for (int r = 0; r < 3; r++) for (int c = 0; c < 6; c++) m[r][c] += q[r] * q[c];
+            }
+            for (int c = 0; c < 3; c++) {
+                if (Math.abs(m[c][c]) < 1e-6) return null;
+                for (int r = 0; r < 3; r++) if (r != c) { double z = m[r][c] / m[c][c]; for (int q = c; q < 6; q++) m[r][q] -= z * m[c][q]; }
+            }
+            k = new double[3][3];
+            for (int c = 0; c < 3; c++) for (int r = 0; r < 3; r++) k[c][r] = m[r][3 + c] / m[r][r];
+            double mean = 0;
+            for (int i = 0; i < p.length; i++) if (rim[i]) mean += gap(p[i], k, i, n) / rims;
+            for (int i = 0; i < p.length; i++) use[i] = rim[i] && gap(p[i], k, i, n) <= Math.max(12, mean * 1.6);
+        }
+        float[] d = new float[p.length];
+        for (int i = 0; i < p.length; i++) if (in[i]) d[i] = gap(p[i], k, i, n);
+        return strong(d, in, rim, rims);
+    }
+
+    private static float gap(int c, double[][] k, int i, int n) {
+        double x = i % n / (double) n, y = i / n / (double) n;
+        return far(c, k[0][0] + k[0][1] * x + k[0][2] * y, k[1][0] + k[1][1] * x + k[1][2] * y, k[2][0] + k[2][1] * x + k[2][2] * y);
+    }
+
+    /** For two-part plates: splits light from dark and takes the side that is rare along the rim. */
+    private static int[] byLight(int[] p, boolean[] in, boolean[] rim, int solid) {
+        int[] h = new int[256];
+        long sum = 0;
+        for (int i = 0; i < p.length; i++) if (in[i]) { int l = light(p[i]); h[l]++; sum += l; }
+        long low = 0, lowSum = 0;
+        double top = -1;
+        int cut = 128;
+        for (int t = 0; t < 255; t++) {
+            low += h[t]; lowSum += (long) t * h[t];
+            if (low == 0 || low == solid) continue;
+            double q = lowSum / (double) low - (sum - lowSum) / (double) (solid - low), v = q * q * low * (solid - low);
+            if (v > top) { top = v; cut = t; }
+        }
+        int light = 0, dark = 0;
+        for (int i = 0; i < p.length; i++) if (rim[i]) { if (light(p[i]) > cut) light++; else dark++; }
+        int sign = light > dark ? -1 : 1;
+        int[] a = new int[p.length];
+        for (int i = 0; i < a.length; i++) if (in[i]) a[i] = Math.max(0, Math.min(255, 128 + sign * (light(p[i]) - cut) * 6));
+        return a;
+    }
+
+    /** Last way out, for photos and artwork: the picture itself in shades of one color. */
+    private static int[] shades(int[] p, boolean[] in) {
+        int lo = 255, hi = 0;
+        for (int i = 0; i < p.length; i++) if (in[i]) { int l = light(p[i]); lo = Math.min(lo, l); hi = Math.max(hi, l); }
+        int[] a = new int[p.length];
+        for (int i = 0; i < a.length; i++) if (in[i]) a[i] = 45 + 210 * (light(p[i]) - lo) / Math.max(1, hi - lo);
+        return a;
+    }
+
+    private static int light(int c) { return ((c >> 16 & 255) * 77 + (c >> 8 & 255) * 150 + (c & 255) * 29) >> 8; }
+}

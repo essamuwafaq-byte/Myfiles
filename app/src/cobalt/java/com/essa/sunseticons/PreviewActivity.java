@@ -52,12 +52,17 @@ public class PreviewActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
+        getWindow().setNavigationBarColor(0);
+        if (android.os.Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(BLUE);
         ScrollView scroll = new ScrollView(this);
         screen = new Screen(this);
         scroll.addView(screen);
         root.addView(scroll);
+        View top = new View(this);
+        top.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0xFF1C3A9E, 0xE61C3A9E, 0x001C3A9E}));
+        root.addView(top, new FrameLayout.LayoutParams(-1, dp(58), Gravity.TOP));
         LinearLayout bar = new LinearLayout(this);
         GradientDrawable g = new GradientDrawable();
         g.setColor(NAVY); g.setCornerRadius(dp(26)); g.setStroke(dp(1), 0x55FFF3E2);
