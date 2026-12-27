@@ -101,27 +101,8 @@ public class AppsWidget extends AppWidgetProvider {
         try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
 
-    /** Apps whose icon the packs leave as it is. */
-    static Set<String> kept(Context c) { return new HashSet<>(prefs(c).getStringSet("kept", Collections.emptySet())); }
-
-    static void keep(MainActivity a) {
-        PackageManager pm = a.getPackageManager();
-        List<String[]> all = new ArrayList<>();
-        Set<String> seen = new HashSet<>(), on = kept(a);
-        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0))
-            if (seen.add(r.activityInfo.packageName)) all.add(new String[] {r.loadLabel(pm).toString(), r.activityInfo.packageName});
-        all.sort((x, y) -> on.contains(x[1]) != on.contains(y[1]) ? (on.contains(x[1]) ? -1 : 1) : x[0].compareToIgnoreCase(y[0]));
-        String[] names = new String[all.size()];
-        boolean[] ticks = new boolean[all.size()];
-        for (int i = 0; i < names.length; i++) { names[i] = all.get(i)[0]; ticks[i] = on.contains(all.get(i)[1]); }
-        new AlertDialog.Builder(a).setTitle("Tick apps that should keep their normal icon")
-            .setMultiChoiceItems(names, ticks, (d, i, tick) -> { if (tick) on.add(all.get(i)[1]); else on.remove(all.get(i)[1]); })
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Save", (d, i) -> {
-                prefs(a).edit().putStringSet("kept", on).apply();
-                Toast.makeText(a, "Saved. Now make the icons again", Toast.LENGTH_LONG).show();
-            }).show();
-    }
+    /** Drops the saved pictures of one app, so that they are drawn again. */
+    static void forget(Context c, String pkg) { file(c, pkg, true).delete(); file(c, pkg, false).delete(); }
 
     /** A list to tick. The apps stand in the widget in the order they were ticked. */
     static void choose(MainActivity a) {

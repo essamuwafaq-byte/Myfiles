@@ -29,7 +29,7 @@ final class Theme {
         });
         a.button("Make icons for all my apps: white", true, () -> PackMaker.start(a, false));
         a.button("Make icons for all my apps: colored", true, () -> PackMaker.start(a, true));
-        a.button("Keep an app's normal icon", false, () -> AppsWidget.keep(a));
+        a.button("Check and fix the icons", false, () -> a.startActivity(new android.content.Intent(a, CheckActivity.class)));
     }
     static String pack(Context c) { return "Cobalt White or Cobalt Color"; }
     private static String name(Context c) { return AppsWidget.colored(c) ? "App icons: colored (tap for white)" : "App icons: white (tap for colored)"; }

@@ -7,6 +7,10 @@
         <package android:name="com.essa.cobaltpack.color" />
     </queries>
     <application>
+        <activity android:name=".CheckActivity" android:exported="false" android:screenOrientation="portrait" />
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="com.essa.cobalticons.files" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/share" />
+        </provider>
         <receiver android:name=".PackMaker" android:exported="false" />
         <receiver android:name=".DialsWidget" android:exported="true" android:label="@string/blank">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

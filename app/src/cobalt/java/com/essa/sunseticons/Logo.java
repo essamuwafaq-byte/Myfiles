@@ -5,7 +5,10 @@ import java.util.Arrays;
 /** Finds the logo in a square icon picture: what stands out from the plate behind it. Plain Java, no Android. */
 final class Logo {
     /** p: n x n ARGB pixels. Returns how strongly each pixel belongs to the logo, 0 to 255, or null. */
-    static int[] find(int[] p, int n) {
+    static int[] find(int[] p, int n) { return find(p, n, -1); }
+
+    /** only: one way of telling plate from logo, or -1 for the best. A single way that finds nothing gives null. */
+    static int[] find(int[] p, int n, int only) {
         int e = Math.max(2, n / 54);
         boolean[] in = new boolean[p.length], rim = new boolean[p.length];
         int solid = 0, rims = 0;
@@ -20,6 +23,7 @@ final class Logo {
         int[] a = null;
         float least = 2;
         for (int way = 0; way < 4; way++) {
+            if (only >= 0 && way != only) continue;
             int[] t = way == 0 ? byPlate(p, in, rim, rims) : way == 1 ? byGradient(p, n, in, rim) : way == 2 ? byFlood(p, n, in, rim) : byLight(p, in, rim, solid);
             if (!good(t, in, solid)) continue;
             int edge = 0;
@@ -29,6 +33,7 @@ final class Logo {
             if (least < .01f) break;
         }
         if (a != null) return crisp(a, rim, n);
+        if (only >= 0) return null;
         a = alpha(p);
         return filled(a, n) ? shades(p, in) : a;
     }

@@ -1,5 +1,6 @@
 package com.essa.sunseticons;
 
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -55,7 +56,7 @@ public class PackMaker extends BroadcastReceiver {
     private static final int SLOTS = 260, SIZE = 288;
     private static final String TAG = "CobaltPack", KEY = "pack";
 
-    static void start(MainActivity a, boolean colored) {
+    static void start(Activity a, boolean colored) {
         PackageManager pm = a.getPackageManager();
         if (!pm.canRequestPackageInstalls()) {
             Toast.makeText(a, "Allow Cobalt Icons to install apps, then go back and tap again", Toast.LENGTH_LONG).show();
@@ -147,9 +148,8 @@ public class PackMaker extends BroadcastReceiver {
     private static byte[] icon(Context c, ActivityInfo a, boolean colored) {
         try {
             Drawable d = a.loadIcon(c.getPackageManager());
-            boolean as = AppsWidget.kept(c).contains(a.packageName);
-            Bitmap[] both = as ? null : RealIcon.both(c, a.packageName, d);
-            Bitmap m = as ? RealIcon.original(d) : colored && both[1] != null || both[0] == null ? both[1] : both[0];
+            Bitmap[] both = RealIcon.both(c, a.packageName, d);
+            Bitmap m = colored && both[1] != null || both[0] == null ? both[1] : both[0];
             if (m == null) return new byte[0];
             float box = SIZE * .78f, k = Math.min(box / m.getWidth(), box / m.getHeight()), w = m.getWidth() * k / 2, h = m.getHeight() * k / 2, mid = SIZE / 2f;
             Bitmap b = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);

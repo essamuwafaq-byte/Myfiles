@@ -38,20 +38,45 @@ final class RealIcon {
         SYMBOLS.put("com.android.settings", R.drawable.s_gear_six);
     }
 
-    /** The icon as it is, plate and all, for apps the person wants left alone. */
-    static Bitmap original(Drawable icon) { int[] p = whole(icon); return crop(Logo.alpha(p), p); }
+    static final int AUTO = 0, OWN_SHAPE = 5, WHOLE = 6, NORMAL = 9;
+    /** What the check page offers, in this order. 1 to 4 are the single ways of finding the logo. */
+    static final int[] CHOICES = {AUTO, 1, 2, 3, 4, OWN_SHAPE, WHOLE, NORMAL};
 
-    /** The logo twice: in white, and in its own colors. Either can be null. */
+    static int mode(Context c, String pkg) {
+        // This one is too crowded to come out in any version.
+        return c.getSharedPreferences("icons", Context.MODE_PRIVATE).getInt(pkg, pkg.equals("com.asiacell.asiacellodp") ? NORMAL : AUTO);
+    }
+    static void setMode(Context c, String pkg, int mode) {
+        c.getSharedPreferences("icons", Context.MODE_PRIVATE).edit().putInt(pkg, mode).apply();
+        AppsWidget.forget(c, pkg);
+    }
+
+    /** The logo twice, in white and in its own colors, the way the person chose for this app. */
     static Bitmap[] both(Context c, String pkg, Drawable icon) {
-        int[] full = whole(icon), found = Logo.find(full, N), shape = null;
+        Bitmap[] b = both(c, pkg, icon, mode(c, pkg));
+        return b != null ? b : both(c, pkg, icon, AUTO);
+    }
+
+    /** Null when this version does not exist for the icon. Either of the two pictures can be null as well. */
+    static Bitmap[] both(Context c, String pkg, Drawable icon, int mode) {
+        int[] full = whole(icon), shape = null;
+        if (mode == NORMAL) { Bitmap b = crop(Logo.alpha(full), full); return new Bitmap[] {b, b}; }
+        if (mode == WHOLE) {
+            int[] a = Logo.alpha(full);
+            if (Logo.filled(a, N)) return null;
+            return new Bitmap[] {crop(a, null), crop(a, Colors.paint(full, a, a, N, false, false))};
+        }
+        int[] found = Logo.find(full, N, mode >= 1 && mode <= 4 ? mode - 1 : -1);
+        if (found == null) return null;
         // The phone's own apps have shaded icons that do not survive in one color. They get a plain symbol.
-        Integer id = SYMBOLS.get(pkg);
+        Integer id = mode == AUTO ? SYMBOLS.get(pkg) : null;
         if (id != null) shape = Logo.alpha(pixels(c.getDrawable(id)));
-        else if (Build.VERSION.SDK_INT >= 33 && icon instanceof AdaptiveIconDrawable && ((AdaptiveIconDrawable) icon).getMonochrome() != null) {
+        else if ((mode == AUTO || mode == OWN_SHAPE) && Build.VERSION.SDK_INT >= 33 && icon instanceof AdaptiveIconDrawable && ((AdaptiveIconDrawable) icon).getMonochrome() != null) {
             shape = Logo.alpha(pixels(((AdaptiveIconDrawable) icon).getMonochrome()));
             if (Logo.filled(shape, N) || crop(shape, null) == null) shape = null;
         }
-        boolean plain = id == null && shape != null && Colors.plain(full, shape);
+        if (mode == OWN_SHAPE && shape == null) return null;
+        boolean plain = mode == OWN_SHAPE || id == null && shape != null && Colors.plain(full, shape);
         if (shape == null) shape = found;
         int[] color = Colors.paint(full, found, shape, N, id != null, plain);
         return new Bitmap[] {crop(shape, null), crop(Logo.alpha(color), color)};
