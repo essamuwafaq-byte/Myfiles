@@ -79,7 +79,7 @@ public class AppsWidget extends AppWidgetProvider {
                 boolean fresh = false;
                 for (String p : apps(c)) try {
                     long changed = c.getPackageManager().getPackageInfo(p, 0).lastUpdateTime;
-                    if (file(c, p, true).lastModified() > changed && file(c, p, false).exists()) continue;
+                    if (file(c, p, true).lastModified() > Math.max(changed, c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime) && file(c, p, false).exists()) continue;
                     Bitmap[] b = RealIcon.both(c, p, c.getPackageManager().getApplicationIcon(p));
                     save(c, b[0] != null ? b[0] : b[1], file(c, p, false));
                     save(c, b[1] != null ? b[1] : b[0], file(c, p, true));
@@ -99,6 +99,28 @@ public class AppsWidget extends AppWidgetProvider {
         Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
         new Canvas(b).drawBitmap(m, null, new RectF(n / 2f - w, n / 2f - h, n / 2f + w, n / 2f + h), new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
         try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+    }
+
+    /** Apps whose icon the packs leave as it is. */
+    static Set<String> kept(Context c) { return new HashSet<>(prefs(c).getStringSet("kept", Collections.emptySet())); }
+
+    static void keep(MainActivity a) {
+        PackageManager pm = a.getPackageManager();
+        List<String[]> all = new ArrayList<>();
+        Set<String> seen = new HashSet<>(), on = kept(a);
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0))
+            if (seen.add(r.activityInfo.packageName)) all.add(new String[] {r.loadLabel(pm).toString(), r.activityInfo.packageName});
+        all.sort((x, y) -> on.contains(x[1]) != on.contains(y[1]) ? (on.contains(x[1]) ? -1 : 1) : x[0].compareToIgnoreCase(y[0]));
+        String[] names = new String[all.size()];
+        boolean[] ticks = new boolean[all.size()];
+        for (int i = 0; i < names.length; i++) { names[i] = all.get(i)[0]; ticks[i] = on.contains(all.get(i)[1]); }
+        new AlertDialog.Builder(a).setTitle("Tick apps that should keep their normal icon")
+            .setMultiChoiceItems(names, ticks, (d, i, tick) -> { if (tick) on.add(all.get(i)[1]); else on.remove(all.get(i)[1]); })
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save", (d, i) -> {
+                prefs(a).edit().putStringSet("kept", on).apply();
+                Toast.makeText(a, "Saved. Now make the icons again", Toast.LENGTH_LONG).show();
+            }).show();
     }
 
     /** A list to tick. The apps stand in the widget in the order they were ticked. */

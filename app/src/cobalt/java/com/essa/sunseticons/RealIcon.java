@@ -38,6 +38,9 @@ final class RealIcon {
         SYMBOLS.put("com.android.settings", R.drawable.s_gear_six);
     }
 
+    /** The icon as it is, plate and all, for apps the person wants left alone. */
+    static Bitmap original(Drawable icon) { int[] p = whole(icon); return crop(Logo.alpha(p), p); }
+
     /** The logo twice: in white, and in its own colors. Either can be null. */
     static Bitmap[] both(Context c, String pkg, Drawable icon) {
         int[] full = whole(icon), found = Logo.find(full, N), shape = null;
@@ -48,8 +51,9 @@ final class RealIcon {
             shape = Logo.alpha(pixels(((AdaptiveIconDrawable) icon).getMonochrome()));
             if (Logo.filled(shape, N) || crop(shape, null) == null) shape = null;
         }
+        boolean plain = id == null && shape != null && Colors.plain(full, shape);
         if (shape == null) shape = found;
-        int[] color = Colors.paint(full, found, shape, N, id != null);
+        int[] color = Colors.paint(full, found, shape, N, id != null, plain);
         return new Bitmap[] {crop(shape, null), crop(Logo.alpha(color), color)};
     }
 

@@ -16,12 +16,19 @@ final class Logo {
         }
         // Little plate to speak of: the picture is the logo itself.
         if (solid < n * n / 6 || rims == 0) return crisp(alpha(p), rim, n);
-        int[] a = byPlate(p, in, rim, rims);
-        if (good(a, in, solid)) return crisp(a, rim, n);
-        a = byGradient(p, n, in, rim);
-        if (good(a, in, solid)) return crisp(a, rim, n);
-        a = byLight(p, in, rim, solid);
-        if (good(a, in, solid)) return crisp(a, rim, n);
+        // Several ways to tell plate from logo. The best leaves the least of the plate along the rim.
+        int[] a = null;
+        float least = 2;
+        for (int way = 0; way < 4; way++) {
+            int[] t = way == 0 ? byPlate(p, in, rim, rims) : way == 1 ? byGradient(p, n, in, rim) : way == 2 ? byFlood(p, n, in, rim) : byLight(p, in, rim, solid);
+            if (!good(t, in, solid)) continue;
+            int edge = 0;
+            for (int i = 0; i < t.length; i++) if (rim[i] && t[i] >= 118) edge++;
+            float left = edge / (float) rims;
+            if (left < least - .02f) { least = left; a = t; }
+            if (least < .01f) break;
+        }
+        if (a != null) return crisp(a, rim, n);
         a = alpha(p);
         return filled(a, n) ? shades(p, in) : a;
     }
@@ -159,6 +166,25 @@ final class Logo {
     private static float gap(int c, double[][] k, int i, int n) {
         double x = i % n / (double) n, y = i / n / (double) n;
         return far(c, k[0][0] + k[0][1] * x + k[0][2] * y, k[1][0] + k[1][1] * x + k[1][2] * y, k[2][0] + k[2][1] * x + k[2][2] * y);
+    }
+
+    /** Follows the plate inwards from the rim as long as the color changes only softly, whatever the gradient. */
+    private static int[] byFlood(int[] p, int n, boolean[] in, boolean[] rim) {
+        boolean[] plate = new boolean[p.length];
+        int[] q = new int[p.length];
+        int to = 0;
+        for (int i = 0; i < p.length; i++) if (rim[i]) { plate[i] = true; q[to++] = i; }
+        for (int from = 0; from < to; from++) {
+            int i = q[from], x = i % n;
+            int[] by = {x > 0 ? i - 1 : -1, x < n - 1 ? i + 1 : -1, i - n, i + n};
+            for (int j : by) if (j >= 0 && j < p.length && in[j] && !plate[j] && far(p[j], p[i] >> 16 & 255, p[i] >> 8 & 255, p[i] & 255) < 9) { plate[j] = true; q[to++] = j; }
+        }
+        int[] a = new int[p.length];
+        for (int i = 0; i < a.length; i++) a[i] = in[i] && !plate[i] ? 255 : 0;
+        // The soft edge of the logo belongs half to the plate: take one point off all around.
+        int[] o = a.clone();
+        for (int i = n; i < a.length - n; i++) if (a[i] > 0 && (a[i - 1] == 0 || a[i + 1] == 0 || a[i - n] == 0 || a[i + n] == 0)) o[i] = 0;
+        return o;
     }
 
     /** For two-part plates: splits light from dark and takes the side that is rare along the rim. */

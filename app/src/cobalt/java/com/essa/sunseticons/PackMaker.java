@@ -146,8 +146,10 @@ public class PackMaker extends BroadcastReceiver {
     /** The finished PNG, or nothing when the icon cannot be read: that app then keeps its own. */
     private static byte[] icon(Context c, ActivityInfo a, boolean colored) {
         try {
-            Bitmap[] both = RealIcon.both(c, a.packageName, a.loadIcon(c.getPackageManager()));
-            Bitmap m = colored && both[1] != null || both[0] == null ? both[1] : both[0];
+            Drawable d = a.loadIcon(c.getPackageManager());
+            boolean as = AppsWidget.kept(c).contains(a.packageName);
+            Bitmap[] both = as ? null : RealIcon.both(c, a.packageName, d);
+            Bitmap m = as ? RealIcon.original(d) : colored && both[1] != null || both[0] == null ? both[1] : both[0];
             if (m == null) return new byte[0];
             float box = SIZE * .78f, k = Math.min(box / m.getWidth(), box / m.getHeight()), w = m.getWidth() * k / 2, h = m.getHeight() * k / 2, mid = SIZE / 2f;
             Bitmap b = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
