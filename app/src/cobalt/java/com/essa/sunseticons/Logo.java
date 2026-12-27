@@ -15,7 +15,7 @@ final class Logo {
             if (!deep(p, n, i, e * 3)) { rim[i] = true; rims++; }
         }
         // Little plate to speak of: the picture is the logo itself.
-        if (solid < n * n / 6 || rims == 0) return crisp(alpha(p), rim, n);
+        if (solid < n * n / 6 || rims == 0 || !plate(p, n)) return crisp(alpha(p), rim, n);
         // Several ways to tell plate from logo. The best leaves the least of the plate along the rim.
         int[] a = null;
         float least = 2;
@@ -68,6 +68,15 @@ final class Logo {
             for (int d = -r; d <= r; d++) if (at + d >= 0 && at + d < n) s += from[i + d * step];
             to[i] = s / (2 * r + 1);
         }
+    }
+
+    /** Plates are squares, discs and what lies between: nearly full, and the same left and right. */
+    private static boolean plate(int[] p, int n) {
+        int l = n, t = n, r = -1, b = -1, on = 0, odd = 0;
+        for (int i = 0; i < p.length; i++) if (p[i] >>> 24 > 200) { on++; int x = i % n, y = i / n; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+        if (on < .7 * (r - l + 1) * (b - t + 1)) return false;
+        for (int y = t; y <= b; y++) for (int x = l; x <= r; x++) if (p[y * n + x] >>> 24 > 200 != p[y * n + l + r - x] >>> 24 > 200) odd++;
+        return odd < on * .05;
     }
 
     static int[] alpha(int[] p) {

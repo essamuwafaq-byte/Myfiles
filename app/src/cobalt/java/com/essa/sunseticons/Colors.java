@@ -55,34 +55,28 @@ final class Colors {
         return on > 0 && grey > on * .6;
     }
 
-    /** True when what was taken for the plate is a few flat, different colors: then it is part of the logo. */
+    /** True when what was taken for the plate has clearly different colors with nothing between them: then it is part of the logo. A gradient has all the colors between. */
     private static boolean patchwork(int[] full, int[] found) {
-        int[] h = new int[512];
+        int[] h = new int[12];
         int all = 0;
         for (int i = 0; i < full.length; i++) if (full[i] >>> 24 > 200 && found[i] < 20) {
-            int c = full[i];
-            h[(c >> 21 & 7) << 6 | (c >> 13 & 7) << 3 | c >> 5 & 7]++;
             all++;
+            if (chroma(full[i]) > 70) h[(int) (hue(full[i]) * 2) % 12]++;
         }
-        int[] top = new int[3], at = new int[3];
-        for (int k = 0; k < 512; k++) for (int j = 0; j < 3; j++) if (h[k] > top[j]) {
-            for (int m = 2; m > j; m--) { top[m] = top[m - 1]; at[m] = at[m - 1]; }
-            top[j] = h[k]; at[j] = k;
-            break;
+        for (int x = 0; x < 12; x++) for (int y = x + 2; y < 12; y++) if (h[x] > all * .1 && h[y] > all * .1) {
+            boolean up = false, down = false;
+            for (int k = x + 1; k < y; k++) up |= h[k] < all * .02;
+            for (int k = y + 1; k < x + 12; k++) down |= h[k % 12] < all * .02;
+            if (up && down) return true;
         }
-        if (all == 0 || top[0] + top[1] + top[2] < all * .6 || top[1] < all * .14) return false;
-        int x = at[0], y = at[1];
-        int far = Math.abs((x >> 6) - (y >> 6)) + Math.abs((x >> 3 & 7) - (y >> 3 & 7)) + Math.abs((x & 7) - (y & 7));
-        float turn = Math.abs(hue(x) - hue(y));
-        return far >= 5 && spread(x) >= 3 && spread(y) >= 3 && Math.min(turn, 6 - turn) > .8f;
+        return false;
     }
     /** 0 to 6 around the color wheel. */
-    private static float hue(int k) {
-        float r = k >> 6, g = k >> 3 & 7, b = k & 7, hi = Math.max(r, Math.max(g, b)), d = Math.max(1, hi - Math.min(r, Math.min(g, b)));
+    private static float hue(int c) {
+        float r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, hi = Math.max(r, Math.max(g, b)), d = Math.max(1, hi - Math.min(r, Math.min(g, b)));
         float h = hi == r ? (g - b) / d : hi == g ? 2 + (b - r) / d : 4 + (r - g) / d;
         return h < 0 ? h + 6 : h;
     }
-    private static int spread(int k) { int a = k >> 6, b = k >> 3 & 7, c = k & 7; return Math.max(a, Math.max(b, c)) - Math.min(a, Math.min(b, c)); }
 
     /** The logo's own pixels. Its outer edge is blended with the plate, so the edge borrows from further in. */
     private static int[] own(int[] full, int[] mask, int n) {
