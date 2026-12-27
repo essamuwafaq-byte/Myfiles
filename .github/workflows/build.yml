@@ -30,6 +30,7 @@ jobs:
           }
           mkdir -p dist && cp app/build/outputs/apk/wine/debug/app-wine-debug.apk dist/sunset-icons.apk
           cp app/build/outputs/apk/forest/debug/app-forest-debug.apk dist/forest-icons.apk
+          cp app/build/outputs/apk/cobalt/debug/app-cobalt-debug.apk dist/cobalt-preview.apk
       - uses: actions/upload-artifact@v4
         with:
           name: sunset-icons
@@ -60,7 +61,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: bash tools/screens.sh
+          script: bash tools/cobalt.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screens, path: screens }

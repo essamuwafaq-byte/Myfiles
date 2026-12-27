@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cobalt Preview</string>
+    <color name="top">#2F56D0</color>
+    <color name="bottom">#1C3A9E</color>
+    <color name="light">#FFF3E2</color>
+    <color name="accent">#FF6B4A</color>
+    <color name="dark">#101F5C</color>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- No app is listed, so a launcher that supports it puts each app's own icon inside the ring. -->
+  <iconback img1="ring_back" />
+  <iconmask img1="ring_mask" />
+  <iconupon img1="ring_upon" />
+  <scale factor="0.8" />
+</resources>
