@@ -14,6 +14,7 @@ final class Theme {
     }
     static void draw(Context c) { PillsWidget.draw(c); }
     static void restart(Context c) { TilesWidget.draw(c); PillsWidget.restart(c); }
+    static void extra(MainActivity a) { }
     static String permission(Context c, Class<?> widget) {
         return !Steps.allowed(c) ? Manifest.permission.ACTIVITY_RECOGNITION : null;
     }

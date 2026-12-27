@@ -30,7 +30,7 @@ jobs:
           }
           mkdir -p dist && cp app/build/outputs/apk/wine/debug/app-wine-debug.apk dist/sunset-icons.apk
           cp app/build/outputs/apk/forest/debug/app-forest-debug.apk dist/forest-icons.apk
-          cp app/build/outputs/apk/cobalt/debug/app-cobalt-debug.apk dist/cobalt-preview.apk
+          cp app/build/outputs/apk/cobalt/debug/app-cobalt-debug.apk dist/cobalt-icons.apk
       - uses: actions/upload-artifact@v4
         with:
           name: sunset-icons
@@ -40,7 +40,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete sunset-icons --yes --cleanup-tag 2>/dev/null || true
-          gh release create sunset-icons dist/*.apk --target "$GITHUB_SHA" --title "Outline Icons and Forest Icons" --notes "Icon packs with matching widgets and wallpaper for OnePlus. Install an APK and open it."
+          gh release create sunset-icons dist/*.apk --target "$GITHUB_SHA" --title "Outline, Forest and Cobalt Icons" --notes "Icon packs with matching widgets and wallpaper for OnePlus. Install an APK and open it."
   screens:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[test]')
     needs: build

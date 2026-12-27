@@ -13,6 +13,7 @@ final class Theme {
     }
     static void draw(Context c) { WeatherWidget.draw(c, null); }
     static void restart(Context c) { draw(c); }
+    static void extra(MainActivity a) { }
     static String permission(Context c, Class<?> widget) { return null; }
     static void permitted(MainActivity a) { }
 }

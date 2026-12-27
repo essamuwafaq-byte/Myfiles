@@ -26,7 +26,7 @@ import java.util.List;
 public class MainActivity extends Activity {
     private LinearLayout previews;
     private Class<?> waiting;
-    private LinearLayout root;
+    LinearLayout root;
 
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
                 else { waiting = widget; requestPermissions(new String[] {need}, 1); }
             });
         }
+        Theme.extra(this);
         text((Theme.WIDGETS.length + 2) + ". For the icons, long-press your home screen, then Wallpapers & style > Icons > " + getString(R.string.app_name) + ".");
         button("Copy my app list", false, this::copyApps);
         text("If an app has no matching icon, tap this and paste the list to Claude.\nWeather data by Open-Meteo.com");
@@ -116,7 +117,7 @@ public class MainActivity extends Activity {
         root.addView(t);
     }
 
-    private void button(String s, boolean gold, Runnable tap) {
+    void button(String s, boolean gold, Runnable tap) {
         Button b = new Button(this);
         b.setText(s);
         b.setAllCaps(false);
