@@ -1,0 +1,13 @@
+// An icon pack with empty slots. Cobalt Icons fills it with the phone's own app icons and installs it.
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.essa.cobaltpack'
+    compileSdk 34
+    defaultConfig { minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
+    flavorDimensions 'look'
+    productFlavors {
+        white { dimension 'look'; applicationId 'com.essa.cobaltpack.white' }
+        color { dimension 'look'; applicationId 'com.essa.cobaltpack.color' }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

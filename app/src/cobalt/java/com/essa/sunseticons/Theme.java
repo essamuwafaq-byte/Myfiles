@@ -27,7 +27,10 @@ final class Theme {
             }
             a.showWidgets();
         });
+        a.button("Make icons for all my apps: white", true, () -> PackMaker.start(a, false));
+        a.button("Make icons for all my apps: colored", true, () -> PackMaker.start(a, true));
     }
+    static String pack(Context c) { return "Cobalt White or Cobalt Color"; }
     private static String name(Context c) { return AppsWidget.colored(c) ? "App icons: colored (tap for white)" : "App icons: white (tap for colored)"; }
     static String permission(Context c, Class<?> widget) {
         return widget == DialsWidget.class && !Steps.allowed(c) ? Manifest.permission.ACTIVITY_RECOGNITION : null;

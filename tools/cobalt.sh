@@ -30,17 +30,14 @@ adb shell settings put global hide_error_dialogs 1; adb shell am broadcast -a an
 for k in 1 2 3; do tap '^Wait\|' ; sleep 10; done
 adb shell am start -W -n com.essa.cobalticons/com.essa.sunseticons.MainActivity; sleep 10
 shot 1-app
-tap "Set the wallpaper"; sleep 6
-tap "Add the clock"; sleep 4; tap "^Allow\\|"; sleep 6; tap "^Add( to home screen| automatically)?\\|"; sleep 4
-adb shell am start -W -n com.essa.cobalticons/com.essa.sunseticons.MainActivity; sleep 4; adb shell input swipe 540 1900 540 300 400; sleep 3; shot 2-app-bottom
-tap "Choose the apps"; sleep 3; shot 3-choose
-for a in "^Chrome" "^Gmail" "^Maps" "^Settings"; do tap "$a"; adb shell input swipe 540 1300 540 1000 300; sleep 1; done; shot 3b-chosen; tap "^Save"; sleep 6
-tap "Add the app icons"; sleep 4; tap "^Add( to home screen| automatically)?\\|"; sleep 4
-adb shell input keyevent KEYCODE_HOME; sleep 6; shot 4-home; adb shell input swipe 950 1000 150 1000 200; sleep 3; shot 4b-home2
-adb shell dumpsys battery unplug; adb shell dumpsys battery set level 62
-adb shell am start -W -n com.essa.cobalticons/com.essa.sunseticons.MainActivity; sleep 4; adb shell input swipe 540 1900 540 300 400; sleep 2; tap "App icons: white"; sleep 3; shot 5-app-colored
-adb shell input keyevent KEYCODE_HOME; sleep 4; shot 6-home-colored
-tap "^Maps\\|"; sleep 8; shot 7-opened; adb shell dumpsys activity activities | grep -m2 -i resumed > screens/opened.txt
+adb shell appops set com.essa.cobalticons REQUEST_INSTALL_PACKAGES allow
+adb shell input swipe 540 1900 540 300 400; sleep 3
+for f in white colored; do
+  tap "all my apps: $f"; sleep 20; shot 2-$f-ask; tap "^(Install|Update)\\|"; sleep 12; shot 3-$f-done
+  adb shell am start -W -n com.essa.cobalticons/com.essa.sunseticons.MainActivity; sleep 3; adb shell input swipe 540 1900 540 300 400; sleep 3
+done
+for f in white color; do adb pull "$(adb shell pm path com.essa.cobaltpack.$f | head -1 | cut -d: -f2 | tr -d '\r')" screens/$f.apk; done
+AAPT=$(ls -d $ANDROID_HOME/build-tools/*/ | tail -1); $AAPT/apksigner verify --print-certs screens/white.apk > screens/sign.txt 2>&1; $AAPT/aapt dump xmltree screens/white.apk res/xml/appfilter.xml | head -30 >> screens/sign.txt 2>&1
 adb shell dumpsys appwidget | grep -iE "cobalticons" | head -20 > screens/widgets.txt
 adb shell dumpsys jobscheduler com.essa.cobalticons | grep -iE "cobalticons|Periodic|satisfied" | head -20 > screens/jobs.txt
 adb logcat -d | grep -E "E AndroidRuntime|Cobalt|RemoteViews|AppWidgetHostView" | tail -60 > screens/log.txt

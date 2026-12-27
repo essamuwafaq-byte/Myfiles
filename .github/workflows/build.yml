@@ -24,7 +24,7 @@ jobs:
       - name: Build APK
         run: |
           set -o pipefail
-          gradle --no-daemon assembleDebug 2>&1 | tee build.log || {
+          { gradle --no-daemon :pack:assembleDebug && for f in white color; do cp pack/build/outputs/apk/$f/debug/pack-$f-debug.apk app/src/cobalt/assets/pack_$f.apk; done && gradle --no-daemon :app:assembleDebug; } 2>&1 | tee build.log || {
             grep -E "error:|What went wrong|FAILED|Exception|> " build.log | grep -v "^> Task" | head -40 | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           }
