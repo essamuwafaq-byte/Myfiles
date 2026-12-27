@@ -34,13 +34,13 @@ tap "Set the wallpaper"; sleep 6
 tap "Add the clock"; sleep 4; tap "^Allow\\|"; sleep 6; tap "^Add( to home screen| automatically)?\\|"; sleep 4
 adb shell am start -W -n com.essa.cobalticons/com.essa.sunseticons.MainActivity; sleep 4; adb shell input swipe 540 1900 540 300 400; sleep 3; shot 2-app-bottom
 tap "Choose the apps"; sleep 3; shot 3-choose
-for a in "^Chrome" "^Gmail" "^Maps" "^YouTube\\|"; do tap "$a"; adb shell input swipe 540 1300 540 1000 300; sleep 1; done; shot 3b-chosen; tap "^Save"; sleep 6
+for a in "^Chrome" "^Gmail" "^Maps" "^Settings"; do tap "$a"; adb shell input swipe 540 1300 540 1000 300; sleep 1; done; shot 3b-chosen; tap "^Save"; sleep 6
 tap "Add the app icons"; sleep 4; tap "^Add( to home screen| automatically)?\\|"; sleep 4
 adb shell input keyevent KEYCODE_HOME; sleep 6; shot 4-home; adb shell input swipe 950 1000 150 1000 200; sleep 3; shot 4b-home2
 adb shell dumpsys battery unplug; adb shell dumpsys battery set level 62
 adb shell am start -W -n com.essa.cobalticons/com.essa.sunseticons.MainActivity; sleep 4; adb shell input swipe 540 1900 540 300 400; sleep 2; tap "App icons: white"; sleep 3; shot 5-app-colored
 adb shell input keyevent KEYCODE_HOME; sleep 4; shot 6-home-colored
-tap "^YouTube\\|"; sleep 5; adb shell dumpsys activity activities | grep -m2 -i resumed > screens/opened.txt
+tap "^Maps\\|"; sleep 8; shot 7-opened; adb shell dumpsys activity activities | grep -m2 -i resumed > screens/opened.txt
 adb shell dumpsys appwidget | grep -iE "cobalticons" | head -20 > screens/widgets.txt
 adb shell dumpsys jobscheduler com.essa.cobalticons | grep -iE "cobalticons|Periodic|satisfied" | head -20 > screens/jobs.txt
 adb logcat -d | grep -E "E AndroidRuntime|Cobalt|RemoteViews|AppWidgetHostView" | tail -60 > screens/log.txt
