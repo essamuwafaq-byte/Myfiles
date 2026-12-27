@@ -13,12 +13,6 @@ import java.util.Map;
 final class RealIcon {
     private static final int N = 432;
 
-    /** The phone's own apps have shaded icons that do not survive in one color. They get a plain symbol. */
-    static Bitmap symbol(Context c, String pkg) {
-        Integer id = SYMBOLS.get(pkg);
-        return id == null ? null : crop(Logo.alpha(pixels(c.getDrawable(id))));
-    }
-
     private static final Map<String, Integer> SYMBOLS = new HashMap<>();
     static {
         SYMBOLS.put("com.oneplus.calculator", R.drawable.s_calculator);
@@ -44,30 +38,36 @@ final class RealIcon {
         SYMBOLS.put("com.android.settings", R.drawable.s_gear_six);
     }
 
-    /** A white picture of the logo, cropped to its edges. The app's own one-color icon when it has one. */
-    static Bitmap shape(Drawable icon) {
-        if (icon instanceof AdaptiveIconDrawable) {
-            AdaptiveIconDrawable a = (AdaptiveIconDrawable) icon;
-            if (Build.VERSION.SDK_INT >= 33 && a.getMonochrome() != null) {
-                int[] p = pixels(a.getMonochrome());
-                int[] m = Logo.alpha(p);
-                Bitmap b = Logo.filled(m, N) ? null : crop(m);
-                if (b != null) return b;
-            }
-            int[] p = new int[N * N];
-            Bitmap both = Bitmap.createBitmap(N, N, Bitmap.Config.ARGB_8888);
-            Canvas c = new Canvas(both);
-            for (Drawable d : new Drawable[] {a.getBackground(), a.getForeground()}) if (d != null) { d.setBounds(0, 0, N, N); d.draw(c); }
-            both.getPixels(p, 0, N, 0, 0, N, N);
-            // Launchers show the middle 72 of 108 parts, with round corners. Clear what they cut away.
-            float r = N / 3f;
-            for (int i = 0; i < p.length; i++) {
-                double x = Math.abs(i % N - N / 2f) / r, y = Math.abs(i / N - N / 2f) / r;
-                if (x * x * x * x + y * y * y * y > 1) p[i] = 0;
-            }
-            return crop(Logo.find(p, N));
+    /** The logo twice: in white, and in its own colors. Either can be null. */
+    static Bitmap[] both(Context c, String pkg, Drawable icon) {
+        int[] full = whole(icon), found = Logo.find(full, N), shape = null;
+        // The phone's own apps have shaded icons that do not survive in one color. They get a plain symbol.
+        Integer id = SYMBOLS.get(pkg);
+        if (id != null) shape = Logo.alpha(pixels(c.getDrawable(id)));
+        else if (Build.VERSION.SDK_INT >= 33 && icon instanceof AdaptiveIconDrawable && ((AdaptiveIconDrawable) icon).getMonochrome() != null) {
+            shape = Logo.alpha(pixels(((AdaptiveIconDrawable) icon).getMonochrome()));
+            if (Logo.filled(shape, N) || crop(shape, null) == null) shape = null;
         }
-        return crop(Logo.find(pixels(icon), N));
+        if (shape == null) shape = found;
+        int[] color = Colors.paint(full, found, shape, N, id != null);
+        return new Bitmap[] {crop(shape, null), crop(Logo.alpha(color), color)};
+    }
+
+    /** The icon as a launcher shows it: the middle 72 of 108 parts, with round corners. */
+    private static int[] whole(Drawable icon) {
+        if (!(icon instanceof AdaptiveIconDrawable)) return pixels(icon);
+        AdaptiveIconDrawable a = (AdaptiveIconDrawable) icon;
+        int[] p = new int[N * N];
+        Bitmap both = Bitmap.createBitmap(N, N, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(both);
+        for (Drawable d : new Drawable[] {a.getBackground(), a.getForeground()}) if (d != null) { d.setBounds(0, 0, N, N); d.draw(c); }
+        both.getPixels(p, 0, N, 0, 0, N, N);
+        float r = N / 3f;
+        for (int i = 0; i < p.length; i++) {
+            double x = Math.abs(i % N - N / 2f) / r, y = Math.abs(i / N - N / 2f) / r;
+            if (x * x * x * x + y * y * y * y > 1) p[i] = 0;
+        }
+        return p;
     }
 
     private static int[] pixels(Drawable d) {
@@ -80,13 +80,15 @@ final class RealIcon {
         return p;
     }
 
-    private static Bitmap crop(int[] a) {
+    private static Bitmap crop(int[] a, int[] color) {
         int l = N, t = N, r = -1, b = -1;
         for (int i = 0; i < a.length; i++) if (a[i] > 90) { int x = i % N, y = i / N; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
         if (r - l < N / 18 && b - t < N / 18) return null;
         int[] w = new int[a.length];
-        for (int i = 0; i < a.length; i++) w[i] = a[i] << 24 | 0xFFFFFF;
+        for (int i = 0; i < a.length; i++) w[i] = color == null ? a[i] << 24 | 0xFFFFFF : color[i];
         Bitmap m = Bitmap.createBitmap(Bitmap.createBitmap(w, N, N, Bitmap.Config.ARGB_8888), l, t, r - l + 1, b - t + 1);
+        // Kept no larger than it is ever drawn.
+        while (Math.max(m.getWidth(), m.getHeight()) > 340) m = Bitmap.createScaledBitmap(m, Math.max(1, m.getWidth() / 2), Math.max(1, m.getHeight() / 2), true);
         m.setHasMipMap(true);
         return m;
     }

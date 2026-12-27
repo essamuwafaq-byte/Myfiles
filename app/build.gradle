@@ -13,7 +13,7 @@ android {
     productFlavors {
         wine { dimension 'theme' }
         forest { dimension 'theme'; applicationId 'com.essa.foresticons'; versionCode 3; versionName '1.2' }
-        cobalt { dimension 'theme'; applicationId 'com.essa.cobalticons'; versionCode 3; versionName '0.3' }
+        cobalt { dimension 'theme'; applicationId 'com.essa.cobalticons'; versionCode 4; versionName '0.4' }
     }
     signingConfigs { debug { storeFile file('debug.keystore'); storePassword 'android'; keyAlias 'androiddebugkey'; keyPassword 'android' } }
     buildTypes { debug { minifyEnabled false; signingConfig signingConfigs.debug } }

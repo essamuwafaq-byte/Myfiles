@@ -9,8 +9,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.AdaptiveIconDrawable;
@@ -39,13 +37,13 @@ public class PreviewActivity extends Activity {
     private static final int CREAM = 0xFFFFF3E2, CORAL = 0xFFFF6B4A, NAVY = 0xFF101F5C, BLUE = 0xFF2447B8;
     private static final String[] HOME = {"com.instagram.android", "com.facebook.katana", "com.openai.chatgpt", "com.google.android.apps.photos",
         "com.truecaller", "com.whatsapp", "com.brave.browser", "app.morphe.android.youtube"};
-    private static final String[] STYLES = {"One color", "Ringed", "Original"};
+    private static final String[] STYLES = {"White", "Colored"};
 
-    private static final class App { String pkg, name; Drawable icon; Bitmap shape; }
+    private static final class App { String pkg, name; Drawable icon; Bitmap white, colored; }
     private final List<App> home = new ArrayList<>(), rest = new ArrayList<>();
     private int style;
     private Screen screen;
-    private final TextView[] tabs = new TextView[3];
+    private final TextView[] tabs = new TextView[2];
 
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
@@ -70,7 +68,7 @@ public class PreviewActivity extends Activity {
         g.setColor(NAVY); g.setCornerRadius(dp(26)); g.setStroke(dp(1), 0x55FFF3E2);
         bar.setBackground(g);
         bar.setPadding(dp(4), dp(4), dp(4), dp(4));
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 2; i++) {
             int n = i;
             TextView t = tabs[i] = new TextView(this);
             t.setText(STYLES[i]); t.setTextSize(15); t.setGravity(Gravity.CENTER);
@@ -87,7 +85,7 @@ public class PreviewActivity extends Activity {
     }
 
     private void tabs() {
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 2; i++) {
             GradientDrawable g = new GradientDrawable();
             g.setCornerRadius(dp(22)); g.setColor(i == style ? CORAL : 0);
             tabs[i].setBackground(g);
@@ -113,8 +111,8 @@ public class PreviewActivity extends Activity {
         }
         all.parallelStream().forEach(a -> {
             try {
-                a.shape = RealIcon.symbol(this, a.pkg);
-                if (a.shape == null) a.shape = RealIcon.shape(a.icon);
+                Bitmap[] b = RealIcon.both(this, a.pkg, a.icon);
+                a.white = b[0]; a.colored = b[1];
             } catch (RuntimeException e) { Log.w("Cobalt", "no shape: " + a.pkg, e); }
         });
         Collections.sort(all, (x, y) -> x.name.compareToIgnoreCase(y.name));
@@ -155,17 +153,14 @@ public class PreviewActivity extends Activity {
             p.setColor(color); c.drawArc(new RectF(x - 38, y - 38, x + 38, y + 38), -90, 360 * part, false, p);
         }
 
-        private void icon(App a, float x, float y, float label, boolean dock) {
-            int color = dock ? CORAL : CREAM;
-            if (style == 0 && a.shape != null) {
-                float k = Math.min(42f / a.shape.getWidth(), 42f / a.shape.getHeight()), w = a.shape.getWidth() * k, h = a.shape.getHeight() * k;
-                p.setColor(0xFF000000);
-                p.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
-                c.drawBitmap(a.shape, null, new RectF(x - w / 2, y - h / 2, x + w / 2, y + h / 2), p);
-                p.setColorFilter(null);
+        private void icon(App a, float x, float y, float label) {
+            Bitmap m = style == 0 ? a.white : a.colored;
+            if (m != null) {
+                float k = Math.min(42f / m.getWidth(), 42f / m.getHeight()), w = m.getWidth() * k, h = m.getHeight() * k;
+                p.setColor(0xFFFFFFFF);
+                c.drawBitmap(m, null, new RectF(x - w / 2, y - h / 2, x + w / 2, y + h / 2), p);
             } else {
-                float r = style == 1 ? 23.5f : 27;
-                if (style == 1) circle(x, y, 28.5f, color);
+                float r = 24;
                 c.save();
                 Path cut = new Path();
                 cut.addCircle(x, y, r, Path.Direction.CW);
@@ -225,9 +220,9 @@ public class PreviewActivity extends Activity {
             round(147, 733, 118, 32, 16, NAVY);
             text("Find & Ask", 206, 754, 13.5f, CREAM, mid, Paint.Align.CENTER);
             float[] row = {50, 128, 284, 362, 89, 167, 245, 323};
-            for (int i = 0; i < home.size(); i++) icon(home.get(i), row[i], i < 4 ? 650 : 828, i < 4 ? 48 : 0, i > 3);
+            for (int i = 0; i < home.size(); i++) icon(home.get(i), row[i], i < 4 ? 650 : 828, i < 4 ? 48 : 0);
             if (!rest.isEmpty()) text("All your apps", 20, 936, 19, CREAM, bold, Paint.Align.LEFT);
-            for (int i = 0; i < rest.size(); i++) icon(rest.get(i), 50 + i % 5 * 78, 988 + i / 5 * 94, 44, false);
+            for (int i = 0; i < rest.size(); i++) icon(rest.get(i), 50 + i % 5 * 78, 988 + i / 5 * 94, 44);
             c.restore();
         }
     }
