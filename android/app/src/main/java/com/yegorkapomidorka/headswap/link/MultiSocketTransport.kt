@@ -490,7 +490,6 @@ class MultiSocketTransport internal constructor(
         private const val READ_BUF = 64 * 1024
         /** Причина закрытия, когда ГУ открыла новое подключение поверх живой сессии ([BridgeService] не рвёт Wi-Fi Direct). */
         const val HU_RECONNECT = "ГУ открыла новое подключение"
-        private const val YOUNG_SESSION_NS = 3_000_000_000L
     }
 }
 
@@ -500,3 +499,6 @@ fun readInners(chan: Int, input: InputStream): List<ByteArray> {
     val out = ArrayList<ByteArray>()
     while (true) out += InnerCodec.read(chan, din) ?: return out
 }
+
+/** Повтор подключения в первые секунды сессии - ГУ переподключается ([Tcp6Listener]). */
+private const val YOUNG_SESSION_NS = 3_000_000_000L
