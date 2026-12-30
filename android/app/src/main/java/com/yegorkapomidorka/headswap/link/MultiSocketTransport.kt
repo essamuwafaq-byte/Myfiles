@@ -113,6 +113,7 @@ class Tcp6Listener(
     private var closed = false
     /** Транспорт, отданный сессии после 6/6: повторный CMD от ГУ после этого - ГУ начала подключение заново. */
     private var handed: MultiSocketTransport? = null
+    private var handedAtNs = 0L
 
     /** Открыть все порты. Не открылся любой из шести: исключение с причиной, всё уже закрыто. */
     fun open(): Tcp6Listener {
@@ -172,7 +173,7 @@ class Tcp6Listener(
             }
             WLog.ev(WLog.TCP, "ready", "ready" to "${ports.size}/${ports.size}", "peer" to peer?.hostAddress, "ms" to clock() - start)
             return MultiSocketTransport(LinkedHashMap(accepted), ports, "$label, ГУ ${peer?.hostAddress}", { close() }, clock)
-                .also { handed = it }
+                .also { handed = it; handedAtNs = System.nanoTime() }
         }
     }
 
@@ -263,7 +264,11 @@ class Tcp6Listener(
      */
     private fun lateCmd(chan: Int, s: Socket, addr: InetAddress, port: Int): MultiSocketTransport? {
         val h = handed ?: return null
-        if (closed || chan != Ch.CMD || addr != peer) return null
+        if (closed || addr != peer || chan == DATA_CHAN || !accepted.containsKey(chan)) return null
+        // Essa 30.12 17:13:23: ГУ открыла два набора сразу, 6/6 собралось из смеси, остаток набора пришёл сразу после
+        // и был отбит why=dup - ГУ закрыла MEDIA. Любой повтор в первые секунды сессии - тоже переподключение.
+        val young = System.nanoTime() - handedAtNs < YOUNG_SESSION_NS
+        if (chan != Ch.CMD && !young) return null
         WLog.ev(WLog.TCP, "reject", "chan" to chanName(chan), "port" to port, "peer" to addr.hostAddress, "why" to "hu-reconnect")
         quiet { s.close() }
         return h
@@ -485,6 +490,7 @@ class MultiSocketTransport internal constructor(
         private const val READ_BUF = 64 * 1024
         /** Причина закрытия, когда ГУ открыла новое подключение поверх живой сессии ([BridgeService] не рвёт Wi-Fi Direct). */
         const val HU_RECONNECT = "ГУ открыла новое подключение"
+        private const val YOUNG_SESSION_NS = 3_000_000_000L
     }
 }
 

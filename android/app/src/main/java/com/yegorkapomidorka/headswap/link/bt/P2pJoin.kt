@@ -72,7 +72,11 @@ class P2pJoin(
     @Volatile private var iface: LanIface? = null
 
     /** Адрес из P2P-подсети, куда мы вошли (для фильтра входящих TCP). */
-    fun owns(a: InetAddress): Boolean = iface?.contains(a) == true
+    /**
+     * Адрес из нашей группы Wi-Fi Direct. Кроме своей записи смотрим живой p2p-интерфейс: Essa 30.12 процесс
+     * перезапустился посреди сессии, группа осталась, ГУ 7 минут стучалась с 192.168.43.2 и получала why=subnet.
+     */
+    fun owns(a: InetAddress): Boolean = iface?.contains(a) == true || p2pIface()?.contains(a) == true
 
     fun hasPermission(): Boolean {
         val p = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.NEARBY_WIFI_DEVICES else Manifest.permission.ACCESS_FINE_LOCATION

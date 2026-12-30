@@ -228,10 +228,17 @@ class CarLifeSession(
         }
         CarLifeState.status = "соединено, жду HU_PROTOCOL_VERSION"
         transport.start(::dispatch, ::logTx, ::close)
-        sched.scheduleWithFixedDelay({ tick() }, 1, 1, TimeUnit.SECONDS)
-        sched.scheduleWithFixedDelay({ pauseHeartbeat() }, PAUSE_HEARTBEAT_MS, PAUSE_HEARTBEAT_MS, TimeUnit.MILLISECONDS)
-        sched.scheduleWithFixedDelay({ adaptBitrate() }, 1000, BITRATE_POLL_MS, TimeUnit.MILLISECONDS)
-        sched.scheduleWithFixedDelay({ mobisKeepalive() }, MOBIS_KEEPALIVE_POLL_MS, MOBIS_KEEPALIVE_POLL_MS, TimeUnit.MILLISECONDS)
+        // Essa 30.12: ГУ закрыла сокет, пока шёл start() (два набора подключений сразу) - close() уже погасил sched,
+        // scheduleWithFixedDelay бросал RejectedExecutionException на main и ронял весь процесс.
+        try {
+            sched.scheduleWithFixedDelay({ tick() }, 1, 1, TimeUnit.SECONDS)
+            sched.scheduleWithFixedDelay({ pauseHeartbeat() }, PAUSE_HEARTBEAT_MS, PAUSE_HEARTBEAT_MS, TimeUnit.MILLISECONDS)
+            sched.scheduleWithFixedDelay({ adaptBitrate() }, 1000, BITRATE_POLL_MS, TimeUnit.MILLISECONDS)
+            sched.scheduleWithFixedDelay({ mobisKeepalive() }, MOBIS_KEEPALIVE_POLL_MS, MOBIS_KEEPALIVE_POLL_MS, TimeUnit.MILLISECONDS)
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            AppLog.i("сессия: закрылась во время старта")
+            return
+        }
         val callsOn = calls.start { state ->
             try {
                 sched.execute { onCallState(state) }
