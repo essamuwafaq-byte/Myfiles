@@ -350,6 +350,7 @@ class TransportTest {
         val (l, t, hu) = up()
         t.start({ _, _ -> }, { _, _ -> }, { })
         try {
+            Thread.sleep(3200)   // первые 3 с повтор считается переподключением ГУ
             val dup = Socket()
             dup.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), l.boundPort(Ch.TOUCH)), 2000)
             dup.soTimeout = 3000
